@@ -4,13 +4,13 @@
  * Never place Admin SDK credentials or private keys in browser code.
  */
 window.NOISEMAP_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyB4lCjYfc6TDeBEXV6YmlYMot4Giyjjy9Q",
-  authDomain: "noisemap-ead56.firebaseapp.com",
-  projectId: "noisemap-ead56",
-  storageBucket: "noisemap-ead56.firebasestorage.app",
-  messagingSenderId: "48050644121",
-  appId: "1:48050644121:web:fc1d3a4fd572edaf1e8408",
-  measurementId: "G-QQMQ6P3FN8"
+  apiKey: "AIzaSyAeVkQmFj7B-NIi28dXh4Wl_oht44ZLDNc",
+  authDomain: "noisemap-a8609.firebaseapp.com",
+  projectId: "noisemap-a8609",
+  storageBucket: "noisemap-a8609.firebasestorage.app",
+  messagingSenderId: "41669266570",
+  appId: "1:41669266570:web:2569d0e6280a12cfd23173",
+  measurementId: "G-E25FNRJ6VM"
 };
 
 (function () {
