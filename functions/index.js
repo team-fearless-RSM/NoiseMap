@@ -125,7 +125,7 @@ exports.ingestDeviceData = onRequest(
         thresholdAdc,
         status,
         warningCount,
-        source: "arduino_uno_hc05",
+        source: "esp8266_lm393",
         firmwareVersion,
         createdAt: timestamp
       });
@@ -133,6 +133,10 @@ exports.ingestDeviceData = onRequest(
       // This powers the dashboard's two-minute Online/Offline indicator.
       ingestBatch.update(deviceQuery.docs[0].ref, {
         lastHeartbeatAt: timestamp,
+        lastSeen: timestamp,
+        lastObservationAt: timestamp,
+        lastRawAdc: rawAdc,
+        firmwareVersion,
         connectionStatus: "online"
       });
       await ingestBatch.commit();
@@ -152,7 +156,7 @@ exports.ingestDeviceData = onRequest(
             thresholdAdc,
             warningCount: 3,
             status: "open",
-            source: "arduino_uno_hc05",
+            source: "esp8266_lm393",
             episodeId,
             createdAt: FieldValue.serverTimestamp()
           });
@@ -183,7 +187,7 @@ exports.emailHardwareStaffroomAlert = onDocumentCreated(
   },
   async event => {
     const alert = event.data && event.data.data();
-    if (!alert || alert.source !== "arduino_uno_hc05" || alert.warningCount !== 3) return;
+    if (!alert || alert.source !== "esp8266_lm393" || alert.warningCount !== 3) return;
 
     const alertRef = event.data.ref;
     if (alert.emailStatus === "sent") return;
