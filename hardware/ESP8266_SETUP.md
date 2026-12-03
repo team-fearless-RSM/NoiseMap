@@ -7,7 +7,7 @@ This firmware adds a direct Wi-Fi hardware path alongside the existing Uno + HC-
 - Device ID: `NM-SIM-01`
 - Location document ID: `420`
 - Hardware source: `esp8266_lm393`
-- Firebase project: `noisemap-ead56`
+- Firebase project: `noisemap-a8609`
 - Upload interval: 10 seconds
 - Heartbeat interval: 30 seconds
 
