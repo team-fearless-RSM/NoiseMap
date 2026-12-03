@@ -4,7 +4,7 @@ This HTTPS endpoint accepts JSON observations from a registered ESP8266 and writ
 
 ## Before deployment
 
-- Firebase project: noisemap-ead56.
+- Firebase project: noisemap-a8609.
 - Cloud Functions deployment requires the Blaze (pay-as-you-go) plan and a billing account. Usage may fit within no-cost quotas, but billing must be enabled. Set a budget alert first.
 - Install Node.js 20 and Firebase CLI, then sign in:
 
@@ -22,7 +22,7 @@ From the repository root:
 cd functions
 npm install
 cd ..
-firebase deploy --project noisemap-ead56 --only functions:ingestDeviceData
+firebase deploy --project noisemap-a8609 --only functions:ingestDeviceData
 ```
 
 The deploy output provides the HTTPS URL. The function is configured for asia-south1.
@@ -30,7 +30,7 @@ The deploy output provides the HTTPS URL. The function is configured for asia-so
 Deploy the repository Firestore rules separately if they have not already been published:
 
 ```sh
-firebase deploy --project noisemap-ead56 --only firestore:rules
+firebase deploy --project noisemap-a8609 --only firestore:rules
 ```
 
 ## Register a device
@@ -73,5 +73,5 @@ The endpoint checks the device credential, registered device, assigned location,
 
 - raw_adc is a prototype peak-to-peak ADC activity value, not calibrated dB or dB(A).
 - Observations are written to the observations collection using existing website field names.
-- Staffroom alerts are written to alerts; repository rules allow public reading and team-only editing, matching the current dashboard listener. Do not put personal or sensitive data in alert documents.
+- Staffroom alerts are written to alerts. The repository rules keep alerts and actions team-only; the dashboard subscribes to them only after an authorised team sign-in. Do not put personal or sensitive data in alert documents.
 - The endpoint source is prepared but is not deployed until an administrator completes billing, CLI, device registration and token setup.
