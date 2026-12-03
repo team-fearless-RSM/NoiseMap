@@ -168,7 +168,7 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: auth.currentUser.uid
     }),
-    subscribeDevices: (onData, onError) => db.collection("devices").orderBy("createdAt", "desc")
+    subscribeDevices: (onData, onError) => db.collection("devices")
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
     setDeviceCalibration: (deviceId, calibration) => {
       if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
