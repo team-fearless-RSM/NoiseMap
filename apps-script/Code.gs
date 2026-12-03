@@ -1,4 +1,4 @@
-const NM_PROJECT = "noisemap-ead56";
+const NM_PROJECT = "noisemap-a8609";
 
 const NM_RECIPIENT =
   "guruprasad.kothavale@iteachschools.org";
