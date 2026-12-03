@@ -1,5 +1,7 @@
 # NoiseMap device ingestion function
 
+> **Optional alternative only.** The active ESP8266 firmware uses the existing Google Apps Script receiver. Do not deploy this Cloud Functions route as part of the current setup unless intentionally migrating the hardware and provisioning a separate bearer token. The active website and Apps Script project are aligned to `noisemap-a8609`.
+
 This HTTPS endpoint accepts JSON observations from a registered ESP8266 and writes them to Firestore using the Firebase Admin SDK. Admin credentials are never placed in the device or browser.
 
 ## Before deployment
