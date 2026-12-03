@@ -1,27 +1,16 @@
 /*
   NoiseMap — NodeMCU ESP8266 + LM393 4-pin sound sensor
-  Secure HTTPS upload to the NoiseMap Firebase Cloud Function.
+  Wi-Fi upload through the existing NoiseMap Google Apps Script receiver.
 
-  Device:   NM-SIM-01
-  Location: 420
+  Device: NM-SIM-01 | Location: 420
+  Wiring: LM393 VCC -> 3V3, GND -> GND, AO -> A0, DO -> D5.
 
-  Wiring:
-    LM393 VCC -> 3V3
-    LM393 GND -> GND
-    LM393 AO  -> A0
-    LM393 DO  -> D5 (GPIO14)
+  Readings are raw ADC (0-1023), NOT dB or dB(A).
+  Keep esp8266_secrets.h private; it is excluded from Git.
+  TLS certificate verification is disabled for this prototype. Install a
+  trusted root CA before field deployment.
 
-  IMPORTANT:
-    - Readings are raw ADC (0-1023), NOT dB or dB(A).
-    - The server validates the device token and registration before writing.
-    - Every accepted observation also refreshes the device heartbeat.
-    - Keep hardware/esp8266_secrets.h private and out of Git.
-    - TLS certificate verification is disabled for this prototype. Before
-      field deployment, install a trusted root CA and replace setInsecure().
-
-  Arduino IDE:
-    Board: NodeMCU 1.0 (ESP-12E Module)
-    Libraries: ESP8266 board package (ESP8266WiFi, ESP8266HTTPClient)
+  Arduino IDE: NodeMCU 1.0 (ESP-12E Module), ESP8266 board package.
 */
 
 #include <Arduino.h>
@@ -36,25 +25,29 @@
 #ifndef WIFI_PASSWORD
 #error "Add WIFI_PASSWORD to hardware/esp8266_secrets.h"
 #endif
-#ifndef NOISEMAP_DEVICE_TOKEN
-#error "Add NOISEMAP_DEVICE_TOKEN to hardware/esp8266_secrets.h"
+#ifndef NOISEMAP_DEVICE_SECRET
+#error "Add NOISEMAP_DEVICE_SECRET to hardware/esp8266_secrets.h"
 #endif
 
 static const char DEVICE_ID[] = "NM-SIM-01";
 static const char LOCATION_ID[] = "420";
+static const char SOURCE_NAME[] = "esp8266_lm393";
 static const char FIRMWARE_VERSION[] = "esp8266-lm393-wifi-v1.1.0";
-static const char INGEST_URL[] =
-  "https://asia-south1-noisemap-a8609.cloudfunctions.net/ingestDeviceData";
+static const char APPS_SCRIPT_URL[] =
+  "https://script.google.com/macros/s/AKfycbz6ART_ZOU3sx9a15_kmBWs8hN8hielk_KhnpeVxIrHRuVJYO4hYpN8xDS8-in63jcIUQ/exec";
 
 static const uint8_t SOUND_ANALOG_PIN = A0;
 static const uint8_t SOUND_DIGITAL_PIN = D5;
 static const uint8_t SAMPLE_COUNT = 32;
 static const uint32_t SAMPLE_GAP_MS = 6;
 static const uint32_t OBSERVATION_INTERVAL_MS = 10000;
+static const uint32_t HEARTBEAT_INTERVAL_MS = 30000;
 static const uint32_t WIFI_RETRY_INTERVAL_MS = 10000;
 
 uint32_t lastObservationAt = 0;
+uint32_t lastHeartbeatAt = 0;
 uint32_t lastWifiAttemptAt = 0;
+bool heartbeatAccepted = false;
 
 struct SoundSample {
   uint16_t average;
@@ -66,7 +59,6 @@ SoundSample readSoundSensor() {
   uint32_t total = 0;
   uint16_t minimum = 1023;
   uint16_t maximum = 0;
-
   for (uint8_t i = 0; i < SAMPLE_COUNT; i++) {
     const uint16_t value = analogRead(SOUND_ANALOG_PIN);
     total += value;
@@ -75,26 +67,18 @@ SoundSample readSoundSensor() {
     delay(SAMPLE_GAP_MS);
     yield();
   }
-
-  SoundSample result;
-  result.average = total / SAMPLE_COUNT;
-  result.minimum = minimum;
-  result.maximum = maximum;
-  return result;
+  return {static_cast<uint16_t>(total / SAMPLE_COUNT), minimum, maximum};
 }
 
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
-
   const uint32_t now = millis();
   if (lastWifiAttemptAt != 0 &&
       now - lastWifiAttemptAt < WIFI_RETRY_INTERVAL_MS) return;
   lastWifiAttemptAt = now;
 
-  Serial.println();
   Serial.print("Connecting to Wi-Fi: ");
   Serial.println(WIFI_SSID);
-
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
@@ -105,11 +89,12 @@ void connectWiFi() {
     yield();
     Serial.print(".");
   }
-
   if (WiFi.status() == WL_CONNECTED) {
     Serial.println();
     Serial.print("Wi-Fi connected. IP: ");
     Serial.println(WiFi.localIP());
+    heartbeatAccepted = false;
+    lastHeartbeatAt = 0;
   } else {
     Serial.println();
     Serial.println("Wi-Fi connection not ready; will retry.");
@@ -118,57 +103,69 @@ void connectWiFi() {
 
 bool postJson(const String &payload, String &responseBody) {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Upload skipped: Wi-Fi is disconnected.");
+    Serial.println("Upload skipped: Wi-Fi disconnected.");
     return false;
   }
 
   BearSSL::WiFiClientSecure secureClient;
-
-  // Prototype only: use a trusted root CA before field deployment.
+  // Prototype only; replace with a trusted root CA before field deployment.
   secureClient.setInsecure();
 
   HTTPClient http;
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   http.setTimeout(15000);
-
-  if (!http.begin(secureClient, INGEST_URL)) {
+  if (!http.begin(secureClient, APPS_SCRIPT_URL)) {
     Serial.println("HTTPS begin failed.");
     return false;
   }
-
   http.addHeader("Content-Type", "application/json");
-  http.addHeader("Authorization", "Bearer " + String(NOISEMAP_DEVICE_TOKEN));
-
   const int httpCode = http.POST(payload);
   responseBody = http.getString();
   http.end();
 
-  Serial.print("NoiseMap HTTP status: ");
+  Serial.print("Apps Script HTTP status: ");
   Serial.println(httpCode);
-  Serial.print("NoiseMap response: ");
+  Serial.print("Apps Script response: ");
   Serial.println(responseBody);
-
   return httpCode >= 200 && httpCode < 300 &&
          responseBody.indexOf("\"ok\":true") >= 0;
 }
 
-String observationPayload(const SoundSample &sample, int digitalOutput) {
+String basePayload(const char *eventName) {
   String payload = "{";
+  payload += "\"api_key\":\"" + String(NOISEMAP_DEVICE_SECRET) + "\",";
+  payload += "\"event\":\"" + String(eventName) + "\",";
   payload += "\"device_id\":\"" + String(DEVICE_ID) + "\",";
   payload += "\"location_id\":\"" + String(LOCATION_ID) + "\",";
-  payload += "\"raw_adc\":" + String(sample.average) + ",";
-  payload += "\"status\":\"NORMAL\",";
-  payload += "\"warning_count\":0,";
-  payload += "\"event\":\"observation\",";
-  payload += "\"firmware_version\":\"" + String(FIRMWARE_VERSION) + "\",";
-  payload += "\"digital_output\":" + String(digitalOutput);
-  payload += "}";
+  payload += "\"source\":\"" + String(SOURCE_NAME) + "\",";
+  payload += "\"firmware_version\":\"" + String(FIRMWARE_VERSION) + "\"";
   return payload;
+}
+
+bool sendHeartbeat() {
+  String payload = basePayload("heartbeat") + "}";
+  String response;
+  const bool accepted = postJson(payload, response);
+  heartbeatAccepted = accepted;
+  if (accepted) {
+    lastHeartbeatAt = millis();
+    Serial.println("NoiseMap heartbeat accepted.");
+  } else {
+    Serial.println("Heartbeat rejected. Check device secret, registration, active location and Apps Script deployment.");
+  }
+  return accepted;
 }
 
 bool sendObservation() {
   const SoundSample sample = readSoundSensor();
   const int digitalOutput = digitalRead(SOUND_DIGITAL_PIN);
-  const String payload = observationPayload(sample, digitalOutput);
+  String payload = basePayload("observation");
+  payload += ",\"raw_adc\":" + String(sample.average);
+  payload += ",\"sample_min\":" + String(sample.minimum);
+  payload += ",\"sample_max\":" + String(sample.maximum);
+  payload += ",\"digital_output\":" + String(digitalOutput);
+  payload += ",\"status\":\"NORMAL\",\"warning_count\":0}";
+  String response;
 
   Serial.println("----------------------------------");
   Serial.print("ADC average: "); Serial.println(sample.average);
@@ -177,11 +174,8 @@ bool sendObservation() {
   Serial.print("DO: "); Serial.println(digitalOutput);
   Serial.println("Measurement type: RAW ADC (not dB)");
 
-  String response;
   const bool saved = postJson(payload, response);
-  Serial.println(saved
-    ? "Observation saved; server heartbeat refreshed."
-    : "Observation upload failed; will retry.");
+  Serial.println(saved ? "Observation saved to NoiseMap." : "Observation upload failed.");
   return saved;
 }
 
@@ -189,14 +183,9 @@ void setup() {
   Serial.begin(115200);
   delay(500);
   pinMode(SOUND_DIGITAL_PIN, INPUT_PULLUP);
-
   Serial.println();
-  Serial.println("====================================");
   Serial.println("NOISEMAP ESP8266 + LM393 STARTING");
-  Serial.println("Device: NM-SIM-01");
-  Serial.println("Location: 420");
-  Serial.println("====================================");
-
+  Serial.println("Device: NM-SIM-01 | Location: 420");
   WiFi.persistent(false);
   WiFi.setAutoReconnect(true);
   connectWiFi();
@@ -210,11 +199,17 @@ void loop() {
   }
 
   const uint32_t now = millis();
-  if (lastObservationAt == 0 ||
-      now - lastObservationAt >= OBSERVATION_INTERVAL_MS) {
-    lastObservationAt = now;
-    sendObservation();
+  if (!heartbeatAccepted ||
+      now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+    sendHeartbeat();
+    delay(100);
   }
 
+  if (heartbeatAccepted &&
+      (lastObservationAt == 0 ||
+       now - lastObservationAt >= OBSERVATION_INTERVAL_MS)) {
+    lastObservationAt = millis();
+    sendObservation();
+  }
   delay(50);
 }
