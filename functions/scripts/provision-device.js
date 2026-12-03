@@ -21,7 +21,7 @@ async function main() {
     throw new Error("Usage: node scripts/provision-device.js <DEVICE_ID> [--rotate]");
   }
 
-  const projectId = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || "noisemap-ead56";
+  const projectId = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || "noisemap-a8609";
   initializeApp({ credential: applicationDefault(), projectId });
   const db = getFirestore();
 
@@ -46,7 +46,7 @@ async function main() {
   }, { merge: true });
 
   console.log("\nDevice credential saved for " + deviceId + ".");
-  console.log("Copy this token now into NOISEMAP_DEVICE_TOKEN on the bridge computer.");
+  console.log("Copy this token now into NOISEMAP_DEVICE_TOKEN in hardware/esp8266_secrets.h.");
   console.log("It will not be shown again. Do not commit it or send it in chat.\n");
   console.log(token);
 }
