@@ -6,6 +6,7 @@
 #define WIFI_SSID "YOUR_WIFI_NETWORK_NAME"
 #define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
 
-// Copy the existing NM_DEVICE_SECRET from the private Apps Script
-// Script Properties. Never paste this secret into GitHub or chat.
-#define NOISEMAP_DEVICE_SECRET "PASTE_EXISTING_NM_DEVICE_SECRET_HERE"
+// Generate this token using functions/scripts/provision-device.js.
+// Store the raw token ONLY in your private esp8266_secrets.h file.
+// Never commit the private file or paste this token into chat.
+#define NOISEMAP_DEVICE_TOKEN "PASTE_PRIVATE_DEVICE_TOKEN_HERE"
