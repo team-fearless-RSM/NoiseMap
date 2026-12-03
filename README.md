@@ -40,7 +40,7 @@ The Uno does not connect directly to the website. The paired computer, Bluetooth
 
 ### 1. Configure Google Cloud / Firestore access
 
-The Firebase project is \`noisemap-ead56\`. Firestore must already be enabled in this project.
+The Firebase project is \`noisemap-a8609\`. Firestore must already be enabled in this project.
 
 The Google account that owns/runs the Apps Script web app must have the **Cloud Datastore User** IAM role on this Google Cloud project. This lets the script use the Firestore REST API with its Google OAuth token. The script uses the \`datastore\` OAuth scope; it does not use a Firebase Admin service account key.
 
@@ -48,7 +48,7 @@ Do not loosen Firestore Security Rules to make this work. The script uses Google
 
 ### 2. Reuse the existing Google Apps Script project
 
-Do **not** create another Apps Script project. The current NoiseMap deployment already uses Firebase project `noisemap-ead56`, the existing `NM_DEVICE_SECRET` Script Property, and the deployed Web App URL stored in `NM_WEB_APP_URL`.
+Do **not** create another Apps Script project. The current NoiseMap deployment already uses Firebase project `noisemap-a8609`, the existing `NM_DEVICE_SECRET` Script Property, and the deployed Web App URL stored in `NM_WEB_APP_URL`.
 
 1. Open the existing Apps Script project that contains your current NoiseMap code.
 2. Replace its `Code.gs` contents with the updated `apps-script/Code.gs` from this repository. This preserves the existing functions and adds support for Arduino Uno + HC-05 and ESP8266 Wi-Fi events.
@@ -58,7 +58,7 @@ Do **not** create another Apps Script project. The current NoiseMap deployment a
 6. Open **Deploy → Manage deployments**, edit the existing Web App deployment, select **New version**, and deploy. Keep the existing deployment URL and its access settings.
 7. Check **Triggers** in the Apps Script editor. Confirm that `pollNoiseMapAlerts` has a five-minute time-driven trigger. Only if it is missing, run `installNoiseMapFiveMinuteTrigger()` once.
 
-The Google account running the Apps Script must have the **Cloud Datastore User** IAM role on Firebase project `noisemap-ead56`. Emails are sent by the Google account that owns/runs the script. A real hardware alert is saved immediately, and the scheduled monitor sends its email on the next run (normally within five minutes). Alert documents use a deterministic device-and-episode ID, so a retried HC-05 alert does not create a second incident for the same noise episode. The monitor excludes records marked simulated.
+The Google account running the Apps Script must have the **Cloud Datastore User** IAM role on Firebase project `noisemap-a8609`. Emails are sent by the Google account that owns/runs the script. A real hardware alert is saved immediately, and the scheduled monitor sends its email on the next run (normally within five minutes). Alert documents use a deterministic device-and-episode ID, so a retried HC-05 alert does not create a second incident for the same noise episode. The monitor excludes records marked simulated.
 
 ### 3. Configure the bridge computer
 
