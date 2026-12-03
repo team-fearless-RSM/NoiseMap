@@ -4,7 +4,7 @@
  *
  * Run locally with Firebase Application Default Credentials:
  *   gcloud auth application-default login
- *   GOOGLE_CLOUD_PROJECT=noisemap-ead56 node scripts/provision-device.js NM-CLASS-01
+ *   GOOGLE_CLOUD_PROJECT=noisemap-a8609 node scripts/provision-device.js NM-CLASS-01
  *
  * To rotate an existing credential, add --rotate.
  * The raw token is printed once only after the hash has been saved to Firestore.
