@@ -1,9 +1,11 @@
 
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- SEO essentials -->
+  <!-- SEO -->
   <title>NoiseMap | Community Noise Monitoring & Action Tracking</title>
   <meta name="description" content="Discover NoiseMap by Team Fearless, an NRL Changemakers project using IoT-based sound activity monitoring, location-wise observations, historical trends and community action tracking.">
   <meta name="robots" content="index, follow">
@@ -18,7 +20,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/noisemap.svg" type="image/svg+xml">
 
-  <!-- Google and social sharing preview -->
+  <!-- Social sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="NoiseMap | Team Fearless">
   <meta property="og:description" content="Making community sound activity visible through IoT monitoring, location-wise observations and action tracking.">
@@ -52,3 +54,764 @@
   <!-- Main stylesheet -->
   <link rel="stylesheet" href="css/style.css">
 </head>
+
+<body>
+
+  <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
+    <div class="auth-card">
+      <a class="auth-brand" href="#" aria-label="NoiseMap">
+        <span class="brand-mark">N<span>•</span></span>
+        <span><strong>NoiseMap</strong><small>TEAM FEARLESS</small></span>
+      </a>
+
+      <div class="eyebrow">TEAM FEARLESS · NRL CHANGEMAKERS</div>
+      <h1 id="loginTitle">Welcome back.</h1>
+      <p class="auth-intro">NoiseMap is open to everyone. Team members can sign in to manage project records.</p>
+
+      <form id="loginForm">
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+
+        <button class="auth-submit" id="loginButton" type="submit">Sign in to NoiseMap</button>
+        <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+      </form>
+
+      <p class="auth-foot">Only authorised Team Fearless accounts can make changes.</p>
+      <button class="public-view-button" id="publicViewButton" type="button">← Back to public dashboard</button>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell">
+
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="NoiseMap home">
+        <span class="brand-mark">N<span>•</span></span>
+        <span><strong>NoiseMap</strong><small>TEAM FEARLESS</small></span>
+      </a>
+
+      <div class="side-label">WORKSPACE</div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Overview</a>
+        <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
+        <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
+        <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"> <span aria-hidden="true">!</span> Staffroom Alerts</a>
+        <a class="nav-link" href="#devices" data-page="devices"><span aria-hidden="true">▣</span> Devices</a>
+        <a class="nav-link" href="#history" data-page="history"><span aria-hidden="true">⌁</span> Historical Data</a>
+        <a class="nav-link" href="#actions" data-page="actions" data-team-only="true"><span aria-hidden="true">✓</span> Action Tracker</a>
+        <a class="nav-link" href="#future-development" data-page="future-development"><span aria-hidden="true">↗</span> Future Development</a>
+        <a class="nav-link" href="#about" data-page="about"><span aria-hidden="true">ⓘ</span> About NoiseMap</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="team-card">
+          <div class="team-avatar">TF</div>
+          <div><strong>Team Fearless</strong><small>NRL Changemakers</small></div>
+        </div>
+        <p>Observe locally.<br><b>Make change together.</b></p>
+      </div>
+    </aside>
+
+    <main class="main-area">
+
+      <header class="topbar">
+        <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Overview</strong></div>
+
+        <div class="topbar-right">
+          <span class="status-dot"></span>
+          <span id="signedInEmail">Public view</span>
+          <a class="team-login-button" href="#live-monitoring" style="text-decoration:none" aria-label="Open live monitoring">Live Monitoring</a>
+          <button class="team-login-button" id="teamSignInButton" type="button">Team sign in</button>
+          <button class="signout-button" id="signOutButton" type="button" hidden>Sign out</button>
+          <span class="top-avatar">TF</span>
+        </div>
+      </header>
+
+      <aside class="prototype-status-banner" role="note" aria-label="Prototype status">
+        <span class="prototype-status-label">PROTOTYPE STATUS</span>
+        <p>NoiseMap is under development and testing. Some views may be empty while physical sensor connectivity is validated. Current LM393 readings are raw ADC values, not calibrated dB or dB(A).</p>
+      </aside>
+
+      <!-- OVERVIEW -->
+      <section class="page-content" id="overview">
+
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow">TEAM FEARLESS <span>•</span> NRL CHANGEMAKERS</div>
+            <h1>Noise, made visible.</h1>
+            <p class="intro">A shared space to observe sound levels, understand patterns, and track community action.</p>
+          </div>
+          <div class="date-chip"><span>◷</span> <span id="todayLabel">Today</span></div>
+        </div>
+
+        <div class="stat-card visitor-stat-card" id="visitorStatCard" hidden>
+          <div class="stat-top"><span>Website visits</span><span class="stat-icon teal">↗</span></div>
+          <div class="stat-value" id="visitorCount">—</div>
+          <div class="stat-foot" id="visitorCountStatus">Loading visit count…</div>
+        </div>
+
+        <section class="visitor-analytics" id="visitorAnalytics" hidden aria-label="Website visit analytics">
+          <div class="analytics-heading">
+            <div><h2>Visitor analytics</h2><p>Recorded website page loads · India time</p></div>
+            <span class="analytics-live">LIVE</span>
+          </div>
+
+          <div class="analytics-stat-grid">
+            <article class="stat-card">
+              <div class="stat-top"><span>Today</span><span class="stat-icon teal">●</span></div>
+              <div class="stat-value" id="visitsToday">—</div>
+              <div class="stat-foot">Since midnight</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Last 7 days</span><span class="stat-icon blue">▥</span></div>
+              <div class="stat-value" id="visitsWeek">—</div>
+              <div class="stat-foot">Including today</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>This month</span><span class="stat-icon violet">▦</span></div>
+              <div class="stat-value" id="visitsMonth">—</div>
+              <div class="stat-foot">Calendar month to date</div>
+            </article>
+          </div>
+
+          <div class="panel analytics-chart-panel">
+            <div class="panel-heading">
+              <div><h2>Daily visits · Last 7 days</h2><p>New daily records begin after analytics is enabled</p></div>
+            </div>
+            <div class="analytics-bars" id="visitorDailyChart" role="img" aria-label="Daily website visits for the last seven days"></div>
+          </div>
+
+          <div class="panel analytics-chart-panel">
+            <div class="analytics-monthly-heading">
+              <div class="panel-heading">
+                <div><h2>Monthly visits · Last 12 months</h2><p>Month-by-month website traffic</p></div>
+              </div>
+              <div class="analytics-comparison" id="visitorMonthComparison">Comparing monthly visits…</div>
+            </div>
+            <div class="analytics-bars analytics-monthly-bars" id="visitorMonthlyChart" role="img" aria-label="Monthly website visits for the last twelve months"></div>
+          </div>
+
+          <p class="analytics-footnote" id="visitorAnalyticsStatus">Loading daily analytics…</p>
+        </section>
+
+        <section class="dashboard-summary stats-grid" aria-label="Noise monitoring summary">
+          <article class="stat-card">
+            <div class="stat-top"><span>Active locations</span><span class="stat-icon teal">⌖</span></div>
+            <div class="stat-value" id="dashboardActiveLocations">0</div>
+            <div class="stat-foot">Locations marked active</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top"><span>Registered sensors</span><span class="stat-icon blue">⌁</span></div>
+            <div class="stat-value" id="dashboardDeviceTotal">0</div>
+            <div class="stat-foot">Devices registered in NoiseMap</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top"><span>Online sensors</span><span class="stat-icon violet">◉</span></div>
+            <div class="stat-value" id="dashboardRecentDevices">0</div>
+            <div class="stat-foot">Heartbeat received within the last 2 minutes</div>
+          </article>
+
+          <article class="stat-card" data-team-only="true" hidden>
+            <div class="stat-top"><span>Open alerts</span><span class="stat-icon amber">!</span></div>
+            <div class="stat-value" id="dashboardOpenAlerts">0</div>
+            <div class="stat-foot">Alerts needing follow-up</div>
+          </article>
+        </section>
+
+        <div class="dashboard-setup-notice" id="dashboardSetupNotice" role="status" hidden>
+          <strong>No monitoring records are available yet.</strong>
+          <p>If you expected locations or readings here, check the Firestore connection and public read permissions. Otherwise, an authorised team member can register a monitoring location and device to begin populating the dashboard.</p>
+        </div>
+
+        <p class="dashboard-data-note">Online status requires an authenticated device heartbeat within the last 2 minutes. A stale or missing heartbeat is Offline. Raw ADC values are not calibrated dB or dB(A).</p>
+
+        <section class="content-grid dashboard-content-grid">
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h2>Latest sensor readings</h2><p>Most recent observations recorded by registered devices</p></div>
+              <a class="text-link" href="#history">View history →</a>
+            </div>
+            <div class="dashboard-record-list" id="dashboardLatestReadings" aria-live="polite">
+              <p class="dashboard-empty-text">No sensor readings recorded yet.</p>
+            </div>
+          </div>
+
+          <div class="panel" data-team-only="true" hidden>
+            <div class="panel-heading">
+              <div><h2>Recent alerts</h2><p>Latest classroom noise alerts</p></div>
+              <a class="text-link" href="#alerts">View all →</a>
+            </div>
+            <div class="dashboard-record-list" id="dashboardRecentAlerts" aria-live="polite">
+              <p class="dashboard-empty-text">No alerts recorded yet.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel dashboard-locations-panel">
+          <div class="panel-heading">
+            <div><h2>Monitoring locations</h2><p>Quick access to registered monitoring sites</p></div>
+            <a class="text-link" href="#locations">Manage locations →</a>
+          </div>
+          <div class="dashboard-location-list" id="dashboardLocationLinks" aria-live="polite">
+            <p class="dashboard-empty-text">No locations added yet.</p>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>NoiseMap · A Team Fearless project</span>
+          <span><a href="https://github.com/team-fearless-RSM/NoiseMap" target="_blank" rel="noreferrer">GitHub repository ↗</a></span>
+        </footer>
+      </section>
+
+      <!-- LIVE MONITORING -->
+      <section class="page-content secondary-page" id="live-monitoring">
+        <div class="eyebrow">NOISEMAP · MONITORING</div>
+
+        <div class="live-monitor-heading">
+          <div><h1>Live Monitoring</h1><p class="intro">Track saved sensor observations as they arrive in Firestore.</p></div>
+          <span class="live-monitor-connection" id="liveMonitorConnection">Connecting to Firestore…</span>
+        </div>
+
+        <p class="live-monitor-disclaimer">This is the main NoiseMap monitoring view. It plots every saved observation from Firestore, including clearly labelled test readings sent from Devices. Test readings exercise the full data-to-dashboard flow but are not physical measurements or environmental evidence. Values are raw ADC (0–1023), not dB or dB(A).</p>
+
+        <div class="live-monitor-controls panel">
+          <div>
+            <label for="liveMonitorRange">Time range</label>
+            <select id="liveMonitorRange">
+              <option value="24">Last 24 hours</option>
+              <option value="7" selected>Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+          <div>
+            <label for="liveMonitorLocation">Monitoring location</label>
+            <select id="liveMonitorLocation"><option value="all">All locations</option></select>
+          </div>
+        </div>
+
+        <div class="live-monitor-kpis">
+          <article class="stat-card">
+            <div class="stat-top"><span>Latest saved reading</span><span class="stat-icon teal">●</span></div>
+            <div class="stat-value" id="liveLatestValue">—</div>
+            <div class="stat-foot" id="liveLatestTime">No saved reading yet</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Saved readings in range</span><span class="stat-icon blue">⌁</span></div>
+            <div class="stat-value" id="liveReadingCount">0</div>
+            <div class="stat-foot">Device + test readings</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div>
+            <div class="stat-value" id="liveReportingDevices">0</div>
+            <div class="stat-foot">Authenticated heartbeat received within the last 2 minutes</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Test readings</span><span class="stat-icon amber">!</span></div>
+            <div class="stat-value" id="liveTestCount">0</div>
+            <div class="stat-foot">Included in trend · clearly labelled</div>
+          </article>
+        </div>
+
+        <section class="panel live-monitor-chart-panel">
+          <div class="panel-heading">
+            <div><h2>All saved readings</h2><p id="liveChartSubtitle">Device + test readings · ADC 0–1023</p></div>
+            <span class="live-chart-key"><i></i> Saved readings · amber = test</span>
+          </div>
+          <div class="live-chart-wrap" id="liveChartWrap">
+            <p class="dashboard-empty-text">Waiting for saved sensor observations.</p>
+          </div>
+        </section>
+
+        <section class="panel live-monitor-chart-panel">
+          <div class="panel-heading">
+            <div><h2>Location comparison</h2><p>Average saved raw ADC by location · includes labelled test readings</p></div>
+          </div>
+          <div class="live-chart-wrap" id="liveLocationChartWrap">
+            <p class="dashboard-empty-text">No location data available for comparison.</p>
+          </div>
+        </section>
+
+        <section class="panel live-monitor-table-panel">
+          <div class="panel-heading">
+            <div><h2>Latest observations</h2><p>Most recent saved records · test entries are labelled</p></div>
+          </div>
+          <div id="liveRealReadings" class="live-monitor-records">
+            <p class="dashboard-empty-text">No non-simulated observations recorded yet.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- LOCATIONS -->
+      <section class="page-content secondary-page" id="locations">
+        <div class="eyebrow">WORKSPACE</div>
+        <h1>Locations</h1>
+        <p class="intro">Publicly view verified monitoring sites. Authorised team members can add records.</p>
+        <p class="location-status-line" id="locationStatus" role="status">Connecting to Firestore…</p>
+
+        <section class="panel campus-floorplan-panel" aria-labelledby="floorplanTitle">
+          <div class="panel-heading">
+            <div><h2 id="floorplanTitle">Interactive monitoring floorplan</h2><p>Live room indicators from the latest saved sensor observations</p></div>
+            <span class="floorplan-live-key">
+              <i class="floorplan-key-dot is-green"></i> Low
+              <i class="floorplan-key-dot is-amber"></i> Elevated
+              <i class="floorplan-key-dot is-red"></i> High
+            </span>
+          </div>
+
+          <p class="floorplan-disclaimer">Schematic view only — rooms are arranged for display, not by their real physical positions. Indicators use raw ADC values, not calibrated dB or dB(A).</p>
+
+          <div id="campusFloorplan" aria-live="polite" aria-busy="true">
+            <p class="floorplan-empty">Loading school rooms…</p>
+          </div>
+
+          <div class="floorplan-scale">
+            <span>Raw ADC scale</span>
+            <b>0–499 · Low</b>
+            <b>500–750 · Elevated</b>
+            <b>751–1023 · High</b>
+          </div>
+        </section>
+
+        <form class="panel location-form" id="locationForm" hidden>
+          <div class="panel-heading">
+            <div><h2>Add a monitoring location</h2><p>Only authorised Team Fearless members can submit records.</p></div>
+          </div>
+
+          <label for="locationName">Location name</label>
+          <input id="locationName" name="name" type="text" maxlength="100" placeholder="e.g. School Campus" required>
+
+          <label for="locationDescription">Description</label>
+          <textarea id="locationDescription" name="description" rows="2" maxlength="300" placeholder="Briefly describe the monitoring point"></textarea>
+
+          <label for="locationState">Status</label>
+          <select id="locationState" name="status">
+            <option value="planned">Planned</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+          </select>
+
+          <button class="location-submit" id="locationSubmit" type="submit">Add location</button>
+          <p class="location-form-message" id="locationFormMessage" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <div id="locationDetailPages" aria-live="polite"></div>
+
+      <!-- STAFFROOM ALERTS -->
+      <section class="page-content secondary-page" id="alerts" data-team-only="true" hidden>
+        <div class="eyebrow">CLASSROOM MONITORING</div>
+        <h1>Staffroom Alerts</h1>
+        <p class="intro">Staff-only records of sustained classroom noise events from authenticated devices, browser threshold monitoring and clearly labelled team tests. Browser monitoring works only while this page is open.</p>
+
+        <div class="alert-summary">
+          <span class="alert-live-dot"></span>
+          <span id="alertConnectionStatus">Connecting to live alerts…</span>
+        </div>
+
+        <form class="panel alert-test-form" id="alertTestForm" hidden>
+          <div class="panel-heading">
+            <div><h2>Test the staffroom dashboard</h2>Create a clearly labelled test alert. This does not come from the sensor and does not create an Action Tracker record.</div>
+            <span class="pill">TEAM ONLY</span>
+          </div>
+
+          <label for="alertLocation">Classroom</label>
+          <select id="alertLocation" required><option value="">Select a classroom</option></select>
+
+          <label for="alertRawAdc">Raw sensor reading (ADC 0–1023)</label>
+          <input id="alertRawAdc" type="number" min="0" max="1023" required>
+
+          <button class="location-submit" id="alertTestSubmit" type="submit">Create test alert</button>
+          <p class="location-form-message" id="alertTestMessage" role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="panel alert-settings-panel" aria-labelledby="audioMonitorTitle">
+          <div class="alert-settings-header">
+            <div>
+              <h2 id="audioMonitorTitle">Staffroom Audio Monitor</h2>
+              <p>Play a browser chime and save an incident when consecutive live sensor readings remain above the selected raw ADC threshold.</p>
+            </div>
+
+            <div class="alert-controls">
+              <label class="toggle-switch" for="audioAlertToggle">
+                <input type="checkbox" id="audioAlertToggle">
+                <span class="slider" aria-hidden="true"></span>
+                <span class="toggle-label">Sound Enabled</span>
+              </label>
+              <button class="secondary-button" id="testToneBtn" type="button">Test Chime 🔔</button>
+            </div>
+          </div>
+
+          <div class="alert-threshold-row">
+            <div class="threshold-input-group">
+              <label for="thresholdAdcInput">Trigger Level (ADC):</label>
+              <input type="number" id="thresholdAdcInput" value="700" min="200" max="1000" step="25">
+            </div>
+            <div class="threshold-input-group">
+              <label for="sustainedSecInput">Sustained Duration:</label>
+              <select id="sustainedSecInput">
+                <option value="3">3 Seconds</option>
+                <option value="5" selected>5 Seconds</option>
+                <option value="10">10 Seconds</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="audio-monitor-status" id="audioMonitorStatus" role="status" aria-live="polite">Audio alerts are off until enabled. The browser page must remain open to monitor.</p>
+          <p class="audio-monitor-note">Uses raw ADC values, not calibrated dB/dB(A). Only authenticated Arduino Uno + HC-05 readings are considered; simulated and manual test data are excluded. Consecutive readings must arrive no more than 15 seconds apart. A browser chime requires this page to remain open and audio to be enabled.</p>
+        </section>
+
+        <div class="alert-list" id="staffroomAlertList" aria-live="polite"></div>
+
+        <div class="panel empty-panel" id="alertsEmpty">
+          <span class="empty-icon">✓</span>
+          <h2>No classroom alerts</h2>
+          <p>Hardware alerts appear after authenticated firmware submits a valid staffroom_alert event. Browser threshold incidents are saved here when an authorised team member is signed in and consecutive live Arduino Uno + HC-05 readings remain above the selected raw ADC threshold.</p>
+        </div>
+
+        <p class="alert-footnote">Test alerts are clearly marked. Only authorised team members can manage classroom alerts.</p>
+      </section>
+
+      <!-- DEVICES -->
+      <section class="page-content secondary-page" id="devices">
+        <div class="eyebrow">WORKSPACE</div>
+        <h1>Devices</h1>
+        <p class="intro">View registered sensor units. Authorised Team Fearless members can add and delete device records.</p>
+
+        <section class="device-monitoring" aria-label="Device monitoring overview">
+          <div class="device-monitoring-heading">
+            <div><h2>Device monitoring</h2><p>Online means an authenticated server heartbeat was received within the last 2 minutes. Last reading time is shown separately.</p></div>
+            <span class="device-monitoring-tag">SENSOR NETWORK</span>
+          </div>
+
+          <div class="device-monitoring-stats">
+            <article class="device-monitor-stat"><span>Registered devices</span><strong id="deviceTotal">0</strong></article>
+            <article class="device-monitor-stat"><span>Online devices</span><strong id="deviceRecent">0</strong></article>
+            <article class="device-monitor-stat"><span>Offline devices</span><strong id="deviceWaiting">0</strong></article>
+          </div>
+
+          <div class="device-monitor-grid" id="deviceMonitorGrid" aria-live="polite"></div>
+
+          <p class="device-monitor-footnote">Experimental calibration is an estimate only. The LM393 module is not a certified sound-level meter; do not report these values as dB(A) or regulatory measurements.</p>
+          <p class="device-monitor-footnote" id="deviceMonitorNote">Waiting for registered devices and saved observations. Raw ADC values are not decibels.</p>
+        </section>
+
+        <section class="panel sensor-simulator" id="sensorSimulator" hidden aria-label="Sensor simulator">
+          <div class="panel-heading">
+            <div><h2>Sensor simulator</h2><p>Generate clearly labelled test readings while the physical NodeMCU is unavailable.</p></div>
+            <span class="simulator-badge">TEST MODE</span>
+          </div>
+
+          <label for="simulatorDevice">Select device(s)</label>
+          <select id="simulatorDevice"><option value="">Select device(s)</option></select>
+
+          <div class="simulator-controls">
+            <button class="location-submit" type="button" id="simulatorOneReading">Send one test reading</button>
+            <button class="simulator-start" type="button" id="simulatorStart">Start automatic test</button>
+            <button class="simulator-stop" type="button" id="simulatorStop" disabled>Stop</button>
+          </div>
+
+          <p class="simulator-status" id="simulatorStatus" role="status">Simulator stopped. No readings are being generated.</p>
+          <p class="simulator-disclaimer">These test readings are saved to the same Firestore observations collection used by the monitoring dashboard. Choose one device or All registered devices. Every record remains marked SIMULATED / TEST, appears in Live Monitoring and historical records, and is excluded from hardware alerts and environmental evidence.</p>
+        </section>
+
+        <section class="panel sensor-simulator" id="endpointTestPanel" hidden aria-label="Apps Script endpoint test records">
+          <div class="panel-heading">
+            <div><h2>Apps Script endpoint verification</h2><p>Authenticated test records received by the web app and saved separately from live sensor observations.</p></div>
+            <span class="simulator-badge">TEAM ONLY · TEST DATA</span>
+          </div>
+
+          <p class="simulator-disclaimer">These records verify the Apps Script-to-Firestore path. They are not live environmental readings and are excluded from sensor history, alerts and Action Tracker.</p>
+          <p class="simulator-status" id="endpointTestStatus" role="status">Sign in as an authorised team member to view endpoint test records.</p>
+          <div class="firestore-location-list" id="endpointTestList" aria-live="polite"></div>
+        </section>
+
+        <form class="panel location-form record-form" id="deviceForm" hidden>
+          <div class="panel-heading">
+            <div><h2>Register a device</h2><p>Register the planned Arduino-based sensor unit. Registration does not connect hardware or create live readings.</p></div>
+          </div>
+
+          <label for="deviceId">Device name / ID</label>
+          <input id="deviceId" required maxlength="100" placeholder="e.g. NM-CLASS-01">
+
+          <label for="deviceLocation">Classroom / location</label>
+          <select id="deviceLocation"><option value="">Select a location</option></select>
+
+          <label for="deviceHardware">Hardware</label>
+          <input id="deviceHardware" value="Arduino Uno + LM393 (4-pin) + HC-05" maxlength="150">
+
+          <label for="deviceStatus">Connection status</label>
+          <select id="deviceStatus">
+            <option value="planned" selected>Planned</option>
+            <option value="offline">Offline</option>
+          </select>
+
+          <button class="location-submit" id="deviceSubmit" type="submit">Add device</button>
+          <p class="location-form-message" id="deviceFormMessage" role="status"></p>
+        </form>
+
+        <div class="firestore-location-list" id="deviceList" aria-live="polite"></div>
+
+        <dialog class="calibration-dialog" id="calibrationDialog" aria-labelledby="calibrationTitle">
+          <form id="calibrationForm" class="calibration-form">
+            <div class="panel-heading">
+              <div><h2 id="calibrationTitle">Two-point calibration</h2><p id="calibrationDeviceLabel">Device calibration</p></div>
+              <button class="calibration-close" id="calibrationCancel" type="button" aria-label="Close">×</button>
+            </div>
+
+            <input id="calibrationDeviceDocId" type="hidden">
+
+            <p class="calibration-warning">Use readings taken at the same time from a reference sound-level meter. This creates an experimental dB SPL estimate only—not dB(A), a certified measurement, or evidence of WHO compliance.</p>
+
+            <div class="calibration-points">
+              <fieldset>
+                <legend>Reference point 1</legend>
+                <label for="calibrationAdc1">Sensor ADC (1–1023)</label>
+                <input id="calibrationAdc1" type="number" min="1" max="1023" required>
+                <label for="calibrationDb1">Reference meter dB SPL</label>
+                <input id="calibrationDb1" type="number" min="0" max="140" step="0.1" required>
+              </fieldset>
+
+              <fieldset>
+                <legend>Reference point 2</legend>
+                <label for="calibrationAdc2">Sensor ADC (1–1023)</label>
+                <input id="calibrationAdc2" type="number" min="1" max="1023" required>
+                <label for="calibrationDb2">Reference meter dB SPL</label>
+                <input id="calibrationDb2" type="number" min="0" max="140" step="0.1" required>
+              </fieldset>
+            </div>
+
+            <label for="calibrationReference">Reference instrument / model</label>
+            <input id="calibrationReference" maxlength="120" placeholder="e.g. calibrated sound-level meter" required>
+
+            <p class="calibration-status" id="calibrationStatus" role="status" aria-live="polite"></p>
+
+            <div class="calibration-actions">
+              <button class="location-submit" id="calibrationSave" type="submit">Save calibration</button>
+              <button class="calibration-secondary" id="calibrationClear" type="button">Clear calibration</button>
+            </div>
+          </form>
+        </dialog>
+
+        <div class="panel empty-panel" id="deviceEmpty">
+          <span class="empty-icon">▣</span>
+          <h2>No device records yet</h2>
+          <p>Registered sensor units will appear here after a team member adds them.</p>
+        </div>
+      </section>
+
+      <!-- HISTORICAL DATA -->
+      <section class="page-content secondary-page" id="history">
+        <div class="eyebrow">WORKSPACE</div>
+        <h1>Historical Data</h1>
+        <p class="intro">View stored raw sensor observations by location and device. Raw ADC values are not calibrated dB/dB(A).</p>
+
+        <section class="panel exposure-panel" aria-labelledby="exposureTitle">
+          <div class="panel-heading">
+            <div><h2 id="exposureTitle">Rolling 45-minute sound exposure estimate</h2><p>Energy-weighted estimate from calibrated physical sensor readings only</p></div>
+            <span class="exposure-tag">EXPERIMENTAL</span>
+          </div>
+
+          <div id="exposureEstimateList" class="exposure-estimate-list" aria-live="polite">
+            <p class="dashboard-empty-text">Add a two-point experimental calibration to a device to calculate an estimate.</p>
+          </div>
+
+          <p class="exposure-disclaimer">Uses a 45-minute rolling window and ignores sample gaps longer than 15 seconds. At least 80% time coverage is required. This is not a validated daily Leq or dB(A) assessment; no WHO compliance badge is issued.</p>
+        </section>
+
+        <div class="history-controls-row panel" aria-label="Historical data export controls">
+          <div class="history-filter-group">
+            <div>
+              <label for="historyLocationFilter">Location</label>
+              <select id="historyLocationFilter"><option value="all">All locations</option></select>
+            </div>
+            <div>
+              <label for="historyRangeFilter">Date range</label>
+              <select id="historyRangeFilter">
+                <option value="7" selected>Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="all">All loaded records</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="history-export-actions">
+            <button class="export-csv-button" id="exportHistoryCsvBtn" type="button"><span aria-hidden="true">⤓</span> Export to CSV</button>
+            <span class="export-status" id="exportStatus" role="status" aria-live="polite"></span>
+          </div>
+
+          <p class="history-export-note">Exports matching observations from the records currently loaded in NoiseMap (up to 300 latest records). Raw ADC is not dB/dB(A).</p>
+        </div>
+
+        <form class="panel location-form record-form" id="observationForm" hidden>
+          <div class="panel-heading">
+            <div><h2>Add an observation</h2><p>Use this for a manually recorded raw ADC reading or a verified test record.</p></div>
+          </div>
+
+          <label for="observationLocation">Location</label>
+          <select id="observationLocation"><option value="">Select a location</option></select>
+
+          <label for="observationDevice">Device</label>
+          <select id="observationDevice"><option value="">No device selected</option></select>
+
+          <label for="observationRawValue">Raw sensor reading (ADC 0–1023)</label>
+          <input id="observationRawValue" type="number" min="0" max="1023" step="1" required placeholder="e.g. 420">
+
+          <label for="observationTimestamp">Date and time (optional)</label>
+          <input id="observationTimestamp" type="datetime-local">
+
+          <button class="location-submit" id="observationSubmit" type="submit">Add observation</button>
+          <p class="location-form-message" id="observationFormMessage" role="status"></p>
+        </form>
+
+        <div class="firestore-location-list" id="observationList" aria-live="polite"></div>
+
+        <div class="panel empty-panel" id="observationEmpty">
+          <span class="empty-icon">⌁</span>
+          <h2>No historical records yet</h2>
+          <p>Saved sensor observations will appear here when data is received.</p>
+        </div>
+      </section>
+
+      <!-- ACTION TRACKER -->
+      <section class="page-content secondary-page" id="actions" data-team-only="true" hidden>
+        <div class="eyebrow">WORKSPACE</div>
+        <h1>Action Tracker</h1>
+        <p class="intro">Authorised staff can record follow-up actions, responsible people, response status and evidence. Automatic recommendations are not generated by the current backend.</p>
+
+        <form class="panel location-form record-form" id="actionForm" hidden>
+          <div class="panel-heading">
+            <div><h2>Add an action record</h2><p>Keep the action and its response status factual.</p></div>
+          </div>
+
+          <label for="actionDescription">Action taken</label>
+          <textarea id="actionDescription" rows="3" maxlength="600" required placeholder="Describe the action taken"></textarea>
+
+          <label for="actionDate">Date</label>
+          <input id="actionDate" type="date">
+
+          <label for="actionResponsible">Responsible person / team</label>
+          <input id="actionResponsible" maxlength="120" placeholder="e.g. Team Fearless">
+
+          <label for="actionStatus">Response status</label>
+          <select id="actionStatus">
+            <option value="not_verified">Not verified</option>
+            <option value="pending">Pending</option>
+            <option value="response_received">Response received</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          <label for="actionEvidence">Evidence link (optional)</label>
+          <input id="actionEvidence" type="url" maxlength="500" placeholder="https://...">
+
+          <button class="location-submit" id="actionSubmit" type="submit">Add action</button>
+          <p class="location-form-message" id="actionFormMessage" role="status"></p>
+        </form>
+
+        <div class="firestore-location-list" id="actionList" aria-live="polite"></div>
+
+        <div class="panel empty-panel" id="actionEmpty">
+          <span class="empty-icon">✓</span>
+          <h2>No action records yet</h2>
+          <p>Authorised staff can record follow-up actions that have actually taken place. Automatic recommendations are planned, not active in the current backend.</p>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="page-content secondary-page" id="about">
+        <div class="eyebrow">THE PROJECT</div>
+        <h1>About NoiseMap</h1>
+        <p class="intro">Making local sound observations easier to understand and act on.</p>
+
+        <div class="panel about-panel">
+          <h2>Our approach</h2>
+          <p>NoiseMap is a Team Fearless NRL Changemakers project. The goal is to record observations at selected locations, present patterns over time and help the team document awareness and follow-up actions.</p>
+
+          <h2>How a staffroom alert is intended to happen</h2>
+          <ol class="alert-flow-list">
+            <li><strong>Sound activity is detected.</strong> The LM393 module provides a threshold-based sensor signal. It does not identify the source of a sound.</li>
+            <li><strong>Device firmware evaluates warnings.</strong> The device-side logic must decide when a warning is unsuccessful and maintain the warning count. The current Cloud Function does not listen to audio or independently count classroom warnings.</li>
+            <li><strong>The device submits an alert event.</strong> For an alert, the authenticated upload must include <code>event: "staffroom_alert"</code>, <code>warning_count: 3</code> and a valid episode ID.</li>
+            <li><strong>The server validates and records it.</strong> The Cloud Function checks the device credential, registered device, assigned location and payload. It saves the raw ADC observation and creates one alert record for that episode.</li>
+            <li><strong>Authorised staff review it.</strong> Team members can acknowledge or resolve the alert and separately enter actions that have actually been taken.</li>
+          </ol>
+
+          <div class="about-note">
+            <strong>What is and is not automated today</strong>
+            <p>The backend can process a valid authenticated alert event sent by device firmware. End-to-end automatic warning counting and physical sensor alert delivery still require firmware implementation and live hardware testing. The manual TEST ALERT form creates only an alert record; it does not come from the sensor and does not create an Action Tracker record. The current backend does not automatically create Action Tracker recommendations or send SMS/WhatsApp notifications.</p>
+          </div>
+
+          <div class="about-note">
+            <strong>Measurement integrity matters.</strong>
+            <p>The current LM393-based prototype detects sound activity and provides raw sensor readings. These readings represent combined sound from the surroundings; they do not identify individual sources and are not calibrated sound-pressure measurements. NoiseMap will only display dB or dB(A) if suitable calibrated measurement hardware and a documented calibration method are implemented.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FUTURE DEVELOPMENT -->
+      <section class="page-content secondary-page" id="future-development">
+        <div class="eyebrow">ROADMAP · FUTURE EXPANSION</div>
+        <h1>Beyond Schools</h1>
+        <p class="intro">NoiseMap is being developed around school environments first. With suitable hardware, calibration, permissions and field testing, the same location-based monitoring approach could be explored in other settings.</p>
+
+        <div class="future-use-case-grid">
+          <article class="panel future-use-case-card">
+            <span class="future-use-case-icon">🏗️</span>
+            <h2>Construction Sites</h2>
+            <p>Monitor changing sound activity around construction zones, compare readings across work areas and record follow-up actions when configured limits are exceeded.</p>
+            <span class="future-use-case-tag">Possible application</span>
+          </article>
+
+          <article class="panel future-use-case-card">
+            <span class="future-use-case-icon">🚦</span>
+            <h2>Traffic Zones</h2>
+            <p>Study sound patterns near busy roads, junctions and public transport areas to identify locations and time periods that may need closer assessment.</p>
+            <span class="future-use-case-tag">Possible application</span>
+          </article>
+
+          <article class="panel future-use-case-card">
+            <span class="future-use-case-icon">🏭</span>
+            <h2>Industrial Areas</h2>
+            <p>Explore monitoring around industrial premises, compare activity across designated points and maintain a time-stamped record for authorised review.</p>
+            <span class="future-use-case-tag">Possible application</span>
+          </article>
+        </div>
+
+        <div class="panel about-panel">
+          <h2>What would need to change?</h2>
+          <p><strong>Measurement hardware:</strong> Use suitable sound-level measurement equipment and a documented calibration process before reporting dB or dB(A).</p>
+          <p><strong>Site-specific thresholds:</strong> Configure limits according to the applicable location, operating context and authorised guidance—not one universal threshold.</p>
+          <p><strong>Reliable connectivity:</strong> Provide secure device registration, verified heartbeats, stable data transmission and clear offline reporting.</p>
+          <p><strong>Responsible response:</strong> Give authorised local teams access to alerts and an auditable action tracker, with privacy and data-retention safeguards.</p>
+
+          <div class="about-note">
+            <strong>Important</strong>
+            <p>These are potential future applications, not currently deployed NoiseMap services. The present LM393 prototype records raw ADC sound-activity readings; it does not provide calibrated dB(A), identify a specific sound source or establish a legal violation.</p>
+          </div>
+
+          <h2 style="margin-top:22px">Further research</h2>
+          <p>AI-based sound classification could be explored later using appropriately collected and labelled samples. Any predicted category would be an estimate, not proof of the exact source, and would require privacy safeguards and real-world testing.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Firebase compat SDKs. Authentication and Firestore use the NoiseMap Firebase project. -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+  <script src="js/firebase.js"></script>
+  <script src="js/audio-alerts.js"></script>
+  <script src="js/export-csv.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
