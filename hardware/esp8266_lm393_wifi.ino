@@ -1,215 +1,404 @@
 /*
-  NoiseMap — NodeMCU ESP8266 + LM393 4-pin sound sensor
-  Wi-Fi upload through the existing NoiseMap Google Apps Script receiver.
+  NoiseMap — NodeMCU ESP8266 + LM393 sound sensor
+  Direct Firebase Authentication + Cloud Firestore REST connection.
 
+  Project: noisemap-ead56 (same Firebase project used by the NoiseMap website)
   Device: NM-SIM-01 | Location: 420
   Wiring: LM393 VCC -> 3V3, GND -> GND, AO -> A0, DO -> D5.
+  Wi-Fi onboarding: NoiseMap-NM-SIM-01 (WiFiManager captive portal).
 
-  Readings are raw ADC (0-1023), NOT dB or dB(A).
-  Keep esp8266_secrets.h private; it is excluded from Git.
-  TLS certificate verification is disabled for this prototype. Install a
-  trusted root CA before field deployment.
+  Firestore observations use the website's schema:
+  deviceId, locationId, timestamp, rawValue, measurementType, unit,
+  source, isSimulated, createdAt, rawAdc, sampleMin, sampleMax,
+  peakToPeak, rms, digitalOutput.
 
-  Arduino IDE: NodeMCU 1.0 (ESP-12E Module), ESP8266 board package.
+  Readings are raw ADC (0-1023), NOT calibrated dB/dB(A) or Leq.
+  Keep esp8266_secrets.h private; it must never be committed to GitHub.
+  TLS verification is disabled for prototype testing only. Add a trusted
+  root CA before field deployment.
+
+  Requires ESP8266 board package, WiFiManager, ArduinoJson 7.
 */
 
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
+#include <WiFiManager.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClientSecureBearSSL.h>
+#include <ArduinoJson.h>
+#include <time.h>
+#include <math.h>
 #include "esp8266_secrets.h"
 
-#ifndef WIFI_SSID
-#error "Add WIFI_SSID to hardware/esp8266_secrets.h"
+#ifndef FIREBASE_API_KEY
+#error "Add FIREBASE_API_KEY to hardware/esp8266_secrets.h"
 #endif
-#ifndef WIFI_PASSWORD
-#error "Add WIFI_PASSWORD to hardware/esp8266_secrets.h"
+#ifndef FIREBASE_EMAIL
+#error "Add FIREBASE_EMAIL to hardware/esp8266_secrets.h"
 #endif
-#ifndef NOISEMAP_DEVICE_SECRET
-#error "Add NOISEMAP_DEVICE_SECRET to hardware/esp8266_secrets.h"
+#ifndef FIREBASE_PASSWORD
+#error "Add FIREBASE_PASSWORD to hardware/esp8266_secrets.h"
 #endif
 
 static const char DEVICE_ID[] = "NM-SIM-01";
 static const char LOCATION_ID[] = "420";
 static const char SOURCE_NAME[] = "esp8266_lm393";
-static const char FIRMWARE_VERSION[] = "esp8266-lm393-wifi-v1.1.0";
-static const char APPS_SCRIPT_URL[] =
-  "https://script.google.com/macros/s/AKfycbz6ART_ZOU3sx9a15_kmBWs8hN8hielk_KhnpeVxIrHRuVJYO4hYpN8xDS8-in63jcIUQ/exec";
+static const char FIREBASE_PROJECT_ID[] = "noisemap-ead56";
+static const char SETUP_AP_NAME[] = "NoiseMap-NM-SIM-01";
+static const char SETUP_AP_PASSWORD[] = "NMSetup2026";
 
-static const uint8_t SOUND_ANALOG_PIN = A0;
-static const uint8_t SOUND_DIGITAL_PIN = D5;
-static const uint8_t SAMPLE_COUNT = 32;
-static const uint32_t SAMPLE_GAP_MS = 6;
+static const uint8_t SENSOR_ANALOG_PIN = A0;
+static const uint8_t SENSOR_DIGITAL_PIN = D5;
+static const uint8_t WIFI_RESET_BUTTON = D1;
+static const uint16_t SAMPLE_COUNT = 200;
+
 static const uint32_t OBSERVATION_INTERVAL_MS = 10000;
 static const uint32_t HEARTBEAT_INTERVAL_MS = 30000;
-static const uint32_t WIFI_RETRY_INTERVAL_MS = 10000;
+static const uint32_t TOKEN_REFRESH_INTERVAL_MS = 50UL * 60UL * 1000UL;
 
+WiFiManager wifiManager;
+String firebaseIdToken;
+String firebaseUID;
+uint32_t lastAuthenticationAt = 0;
 uint32_t lastObservationAt = 0;
 uint32_t lastHeartbeatAt = 0;
-uint32_t lastWifiAttemptAt = 0;
-bool heartbeatAccepted = false;
+bool timeReady = false;
 
-struct SoundSample {
-  uint16_t average;
-  uint16_t minimum;
-  uint16_t maximum;
+struct SensorData {
+  int rawADC;
+  int minValue;
+  int maxValue;
+  int peakToPeak;
+  double rms;
+  int digitalOutput;
 };
 
-SoundSample readSoundSensor() {
-  uint32_t total = 0;
-  uint16_t minimum = 1023;
-  uint16_t maximum = 0;
-  for (uint8_t i = 0; i < SAMPLE_COUNT; i++) {
-    const uint16_t value = analogRead(SOUND_ANALOG_PIN);
-    total += value;
-    if (value < minimum) minimum = value;
-    if (value > maximum) maximum = value;
-    delay(SAMPLE_GAP_MS);
-    yield();
+String firestoreBaseURL() {
+  return String("https://firestore.googleapis.com/v1/projects/") +
+         FIREBASE_PROJECT_ID + "/databases/(default)/documents/";
+}
+
+String firebaseAuthURL() {
+  return String("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=") +
+         FIREBASE_API_KEY;
+}
+
+int httpsRequest(const String &method, const String &url,
+                 const String &payload, String &response,
+                 bool useAuth = true) {
+  BearSSL::WiFiClientSecure client;
+  // Prototype testing only. Replace with certificate validation for deployment.
+  client.setInsecure();
+
+  HTTPClient https;
+  https.setTimeout(15000);
+  if (!https.begin(client, url)) {
+    Serial.println("HTTPS connection failed to start.");
+    return -1;
   }
-  return {static_cast<uint16_t>(total / SAMPLE_COUNT), minimum, maximum};
+
+  https.addHeader("Content-Type", "application/json");
+  if (useAuth && firebaseIdToken.length()) {
+    https.addHeader("Authorization", "Bearer " + firebaseIdToken);
+  }
+
+  int status = -1;
+  if (method == "POST") status = https.POST(payload);
+  else if (method == "PATCH") status = https.sendRequest("PATCH", payload);
+  else status = https.GET();
+
+  response = https.getString();
+  Serial.print("HTTP status: ");
+  Serial.println(status);
+  if (status < 200 || status >= 300) {
+    Serial.println("Firebase response:");
+    Serial.println(response);
+  }
+  https.end();
+  return status;
 }
 
 void connectWiFi() {
-  if (WiFi.status() == WL_CONNECTED) return;
-  const uint32_t now = millis();
-  if (lastWifiAttemptAt != 0 &&
-      now - lastWifiAttemptAt < WIFI_RETRY_INTERVAL_MS) return;
-  lastWifiAttemptAt = now;
-
-  Serial.print("Connecting to Wi-Fi: ");
-  Serial.println(WIFI_SSID);
+  pinMode(WIFI_RESET_BUTTON, INPUT_PULLUP);
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.setAutoReconnect(true);
 
-  const uint32_t startedAt = millis();
-  while (WiFi.status() != WL_CONNECTED &&
-         millis() - startedAt < 15000) {
-    delay(250);
+  if (digitalRead(WIFI_RESET_BUTTON) == LOW) {
+    Serial.println("Wi-Fi reset requested; clearing saved network.");
+    wifiManager.resetSettings();
+    delay(700);
+  }
+
+  wifiManager.setConnectTimeout(20);
+  wifiManager.setConfigPortalTimeout(0);
+  Serial.println("Connecting to Wi-Fi / opening setup portal if needed...");
+
+  if (!wifiManager.autoConnect(SETUP_AP_NAME, SETUP_AP_PASSWORD)) {
+    Serial.println("Wi-Fi connection failed; restarting.");
+    delay(1000);
+    ESP.restart();
+  }
+
+  Serial.println("Wi-Fi connected.");
+  Serial.print("SSID: ");
+  Serial.println(WiFi.SSID());
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+bool authenticateFirebase() {
+  Serial.println("Signing in to Firebase Authentication...");
+  JsonDocument requestDoc;
+  requestDoc["email"] = FIREBASE_EMAIL;
+  requestDoc["password"] = FIREBASE_PASSWORD;
+  requestDoc["returnSecureToken"] = true;
+
+  String payload;
+  serializeJson(requestDoc, payload);
+  String response;
+  int status = httpsRequest("POST", firebaseAuthURL(), payload, response, false);
+  if (status != 200) {
+    Serial.println("Firebase sign-in failed. Confirm that this account exists in noisemap-ead56.");
+    return false;
+  }
+
+  JsonDocument result;
+  if (deserializeJson(result, response)) {
+    Serial.println("Could not parse Firebase sign-in response.");
+    return false;
+  }
+
+  firebaseIdToken = result["idToken"].as<String>();
+  firebaseUID = result["localId"].as<String>();
+  if (!firebaseIdToken.length() || !firebaseUID.length()) {
+    Serial.println("Firebase token or UID missing.");
+    return false;
+  }
+
+  lastAuthenticationAt = millis();
+  Serial.println("Firebase authentication successful.");
+  Serial.print("Authenticated UID: ");
+  Serial.println(firebaseUID);
+  Serial.println("This UID must have a matching teamMembers document in noisemap-ead56.");
+  return true;
+}
+
+bool ensureFirebaseAuthentication() {
+  if (!firebaseIdToken.length() ||
+      millis() - lastAuthenticationAt >= TOKEN_REFRESH_INTERVAL_MS) {
+    firebaseIdToken = "";
+    return authenticateFirebase();
+  }
+  return true;
+}
+
+void synchronizeTime() {
+  Serial.println("Synchronizing clock with NTP...");
+  configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+  time_t now = time(nullptr);
+  uint8_t attempts = 0;
+  while (now < 1700000000 && attempts < 30) {
+    delay(500);
     yield();
-    Serial.print(".");
+    now = time(nullptr);
+    attempts++;
   }
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println();
-    Serial.print("Wi-Fi connected. IP: ");
-    Serial.println(WiFi.localIP());
-    heartbeatAccepted = false;
-    lastHeartbeatAt = 0;
-  } else {
-    Serial.println();
-    Serial.println("Wi-Fi connection not ready; will retry.");
-  }
+  timeReady = (now >= 1700000000);
+  Serial.println(timeReady ? "Clock synchronized." : "Clock synchronization failed.");
 }
 
-bool postJson(const String &payload, String &responseBody) {
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Upload skipped: Wi-Fi disconnected.");
-    return false;
-  }
-
-  BearSSL::WiFiClientSecure secureClient;
-  // Prototype only; replace with a trusted root CA before field deployment.
-  secureClient.setInsecure();
-
-  HTTPClient http;
-  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.setTimeout(15000);
-  if (!http.begin(secureClient, APPS_SCRIPT_URL)) {
-    Serial.println("HTTPS begin failed.");
-    return false;
-  }
-  http.addHeader("Content-Type", "application/json");
-  const int httpCode = http.POST(payload);
-  responseBody = http.getString();
-  http.end();
-
-  Serial.print("Apps Script HTTP status: ");
-  Serial.println(httpCode);
-  Serial.print("Apps Script response: ");
-  Serial.println(responseBody);
-  return httpCode >= 200 && httpCode < 300 &&
-         responseBody.indexOf("\"ok\":true") >= 0;
+String getTimestamp() {
+  time_t now = time(nullptr);
+  struct tm timeInfo;
+  gmtime_r(&now, &timeInfo);
+  char buffer[25];
+  strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &timeInfo);
+  return String(buffer);
 }
 
-String basePayload(const char *eventName) {
-  String payload = "{";
-  payload += "\"api_key\":\"" + String(NOISEMAP_DEVICE_SECRET) + "\",";
-  payload += "\"event\":\"" + String(eventName) + "\",";
-  payload += "\"device_id\":\"" + String(DEVICE_ID) + "\",";
-  payload += "\"location_id\":\"" + String(LOCATION_ID) + "\",";
-  payload += "\"source\":\"" + String(SOURCE_NAME) + "\",";
-  payload += "\"firmware_version\":\"" + String(FIRMWARE_VERSION) + "\"";
-  return payload;
+SensorData readNoiseSensor() {
+  uint32_t total = 0;
+  double squareTotal = 0;
+  int minimum = 1023;
+  int maximum = 0;
+
+  for (uint16_t i = 0; i < SAMPLE_COUNT; i++) {
+    int value = analogRead(SENSOR_ANALOG_PIN);
+    total += value;
+    squareTotal += (double)value * value;
+    if (value < minimum) minimum = value;
+    if (value > maximum) maximum = value;
+    delayMicroseconds(500);
+    yield();
+  }
+
+  double mean = (double)total / SAMPLE_COUNT;
+  double variance = (squareTotal / SAMPLE_COUNT) - (mean * mean);
+  if (variance < 0) variance = 0;
+
+  SensorData data;
+  data.rawADC = (int)round(mean);
+  data.minValue = minimum;
+  data.maxValue = maximum;
+  data.peakToPeak = maximum - minimum;
+  data.rms = sqrt(variance);
+  data.digitalOutput = digitalRead(SENSOR_DIGITAL_PIN);
+  return data;
 }
 
-bool sendHeartbeat() {
-  String payload = basePayload("heartbeat") + "}";
+void addStringField(JsonObject fields, const char *name, const String &value) {
+  fields[name]["stringValue"] = value;
+}
+void addIntegerField(JsonObject fields, const char *name, int value) {
+  fields[name]["integerValue"] = String(value);
+}
+void addDoubleField(JsonObject fields, const char *name, double value) {
+  fields[name]["doubleValue"] = value;
+}
+void addTimestampField(JsonObject fields, const char *name, const String &value) {
+  fields[name]["timestampValue"] = value;
+}
+
+bool uploadObservation(const SensorData &data) {
+  if (!ensureFirebaseAuthentication()) return false;
+  if (!timeReady) synchronizeTime();
+  if (!timeReady) return false;
+
+  JsonDocument document;
+  JsonObject fields = document["fields"].to<JsonObject>();
+
+  // These camelCase fields match the NoiseMap website's Firestore reader.
+  addStringField(fields, "deviceId", DEVICE_ID);
+  addStringField(fields, "locationId", LOCATION_ID);
+  addStringField(fields, "source", SOURCE_NAME);
+  addIntegerField(fields, "rawValue", data.rawADC);
+  addIntegerField(fields, "rawAdc", data.rawADC);
+  addIntegerField(fields, "sampleMin", data.minValue);
+  addIntegerField(fields, "sampleMax", data.maxValue);
+  addIntegerField(fields, "peakToPeak", data.peakToPeak);
+  addDoubleField(fields, "rms", data.rms);
+  addIntegerField(fields, "digitalOutput", data.digitalOutput);
+  addStringField(fields, "measurementType", "raw_adc");
+  addStringField(fields, "unit", "ADC (0-1023)");
+  addStringField(fields, "firmwareVersion", "esp8266-firestore-v2.0.0");
+  fields["isSimulated"]["booleanValue"] = false;
+  addTimestampField(fields, "timestamp", getTimestamp());
+  addTimestampField(fields, "createdAt", getTimestamp());
+
+  String payload;
+  serializeJson(document, payload);
+
+  String documentId = String(DEVICE_ID) + "_" + String(millis());
+  String url = firestoreBaseURL() + "observations?documentId=" + documentId;
   String response;
-  const bool accepted = postJson(payload, response);
-  heartbeatAccepted = accepted;
-  if (accepted) {
-    lastHeartbeatAt = millis();
-    Serial.println("NoiseMap heartbeat accepted.");
-  } else {
-    Serial.println("Heartbeat rejected. Check device secret, registration, active location and Apps Script deployment.");
+  Serial.println("Uploading live observation to noisemap-ead56 / observations...");
+  int status = httpsRequest("POST", url, payload, response);
+
+  if (status == 200) {
+    Serial.println("LIVE OBSERVATION SAVED.");
+    return true;
   }
-  return accepted;
+  if (status == 401) {
+    firebaseIdToken = "";
+    if (authenticateFirebase()) return uploadObservation(data);
+  }
+  if (status == 403) {
+    Serial.println("Permission denied: check teamMembers/{authenticated UID} and Firestore rules in noisemap-ead56.");
+  }
+  return false;
 }
 
-bool sendObservation() {
-  const SoundSample sample = readSoundSensor();
-  const int digitalOutput = digitalRead(SOUND_DIGITAL_PIN);
-  String payload = basePayload("observation");
-  payload += ",\"raw_adc\":" + String(sample.average);
-  payload += ",\"sample_min\":" + String(sample.minimum);
-  payload += ",\"sample_max\":" + String(sample.maximum);
-  payload += ",\"digital_output\":" + String(digitalOutput);
-  payload += ",\"status\":\"NORMAL\",\"warning_count\":0}";
+bool updateHeartbeat(int rawADC) {
+  if (!ensureFirebaseAuthentication()) return false;
+  if (!timeReady) synchronizeTime();
+  if (!timeReady) return false;
+
+  JsonDocument document;
+  JsonObject fields = document["fields"].to<JsonObject>();
+  addTimestampField(fields, "lastSeen", getTimestamp());
+  addStringField(fields, "connectionStatus", "active");
+  addIntegerField(fields, "lastRawAdc", rawADC);
+  addStringField(fields, "networkType", "wifi");
+
+  String payload;
+  serializeJson(document, payload);
+
+  String url = firestoreBaseURL() + "devices/" + DEVICE_ID +
+    "?updateMask.fieldPaths=lastSeen" +
+    "&updateMask.fieldPaths=connectionStatus" +
+    "&updateMask.fieldPaths=lastRawAdc" +
+    "&updateMask.fieldPaths=networkType";
+
   String response;
-
-  Serial.println("----------------------------------");
-  Serial.print("ADC average: "); Serial.println(sample.average);
-  Serial.print("ADC min: "); Serial.println(sample.minimum);
-  Serial.print("ADC max: "); Serial.println(sample.maximum);
-  Serial.print("DO: "); Serial.println(digitalOutput);
-  Serial.println("Measurement type: RAW ADC (not dB)");
-
-  const bool saved = postJson(payload, response);
-  Serial.println(saved ? "Observation saved to NoiseMap." : "Observation upload failed.");
-  return saved;
+  Serial.println("Updating NoiseMap device heartbeat...");
+  int status = httpsRequest("PATCH", url, payload, response);
+  if (status == 200) {
+    Serial.println("Device heartbeat updated.");
+    return true;
+  }
+  if (status == 401) {
+    firebaseIdToken = "";
+    if (authenticateFirebase()) return updateHeartbeat(rawADC);
+  }
+  if (status == 403) {
+    Serial.println("Heartbeat permission denied. Check teamMembers UID and device document ID.");
+  }
+  return false;
 }
 
 void setup() {
   Serial.begin(115200);
-  delay(500);
-  pinMode(SOUND_DIGITAL_PIN, INPUT_PULLUP);
+  delay(800);
+  pinMode(SENSOR_DIGITAL_PIN, INPUT);
+  pinMode(WIFI_RESET_BUTTON, INPUT_PULLUP);
+
   Serial.println();
-  Serial.println("NOISEMAP ESP8266 + LM393 STARTING");
-  Serial.println("Device: NM-SIM-01 | Location: 420");
-  WiFi.persistent(false);
-  WiFi.setAutoReconnect(true);
+  Serial.println("====================================");
+  Serial.println(" NOISEMAP ESP8266 DIRECT FIRESTORE");
+  Serial.println(" Device: NM-SIM-01 | Location: 420");
+  Serial.println(" Project: noisemap-ead56");
+  Serial.println("====================================");
+
   connectWiFi();
+  synchronizeTime();
+  authenticateFirebase();
+  Serial.println("Initialization complete.");
 }
 
 void loop() {
-  connectWiFi();
   if (WiFi.status() != WL_CONNECTED) {
-    delay(250);
-    return;
+    Serial.println("Wi-Fi disconnected. Reconnecting...");
+    connectWiFi();
+    firebaseIdToken = "";
+    firebaseUID = "";
+    synchronizeTime();
+    authenticateFirebase();
   }
 
   const uint32_t now = millis();
-  if (!heartbeatAccepted ||
+
+  if (lastHeartbeatAt == 0 ||
       now - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
-    sendHeartbeat();
+    const int currentADC = analogRead(SENSOR_ANALOG_PIN);
+    if (updateHeartbeat(currentADC)) lastHeartbeatAt = millis();
     delay(100);
   }
 
-  if (heartbeatAccepted &&
-      (lastObservationAt == 0 ||
-       now - lastObservationAt >= OBSERVATION_INTERVAL_MS)) {
+  if (lastObservationAt == 0 ||
+      now - lastObservationAt >= OBSERVATION_INTERVAL_MS) {
     lastObservationAt = millis();
-    sendObservation();
+    SensorData data = readNoiseSensor();
+    Serial.println();
+    Serial.println("----- SENSOR DATA -----");
+    Serial.print("Raw ADC average: "); Serial.println(data.rawADC);
+    Serial.print("Minimum: "); Serial.println(data.minValue);
+    Serial.print("Maximum: "); Serial.println(data.maxValue);
+    Serial.print("Peak-to-peak: "); Serial.println(data.peakToPeak);
+    Serial.print("RMS: "); Serial.println(data.rms, 2);
+    Serial.print("Digital output: "); Serial.println(data.digitalOutput);
+    Serial.println("Unit: raw ADC (0-1023), not dB");
+    uploadObservation(data);
   }
+
   delay(50);
 }
