@@ -170,10 +170,6 @@ window.NOISEMAP_FIREBASE_CONFIG = {
     }),
     subscribeDevices: (onData, onError) => db.collection("devices")
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
-    setDeviceCalibration: (deviceId, calibration) => {
-      if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
-      return db.collection("devices").doc(deviceId).update({ calibration });
-    },
     deleteDevice: deviceId => {
       if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
       return db.collection("devices").doc(deviceId).delete();
