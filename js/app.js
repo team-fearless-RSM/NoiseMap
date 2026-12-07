@@ -26,10 +26,6 @@
   const alertList = document.getElementById("staffroomAlertList");
   const alertsEmpty = document.getElementById("alertsEmpty");
   const alertStatusLine = document.getElementById("alertConnectionStatus");
-  const alertTestForm = document.getElementById("alertTestForm");
-  const alertLocationSelect = document.getElementById("alertLocation");
-  const alertTestSubmit = document.getElementById("alertTestSubmit");
-  const alertTestMessage = document.getElementById("alertTestMessage");
   let cachedLocations = [];
   const locationHistoryRanges = Object.create(null);
   let alertUnsubscribe = null;
@@ -40,20 +36,17 @@
   let cachedDevices = [];
   let cachedObservations = [];
   let cachedActions = [];
-  let cachedEndpointTests = [];
-  let endpointTestUnsubscribe = null;
   let deviceUnsubscribe = null;
   let observationUnsubscribe = null;
   let actionUnsubscribe = null;
   let cachedAlerts = [];
   let locationUnsubscribe = null;
-  let simulatorInterval = null;
-  let simulatorSessionId = null;
-  let simulatorReadingCount = 0;
   const NM_HEARTBEAT_TIMEOUT_MS = 120000;
   let observationsConnectionReady = false;
 
   const audioMonitorStatus = document.getElementById("audioMonitorStatus");
+  const isDisplayableObservation = item => item && item.isSimulated !== true &&
+    !["browser_simulator", "manual", "manual_test"].includes(String(item.source || "").toLowerCase());
   if (window.NoiseAudio) {
     window.NoiseAudio.init({
       onIncident: async incident => {
@@ -291,7 +284,6 @@
     if (teamSignInButton) teamSignInButton.hidden = Boolean(user);
     if (signOutButton) signOutButton.hidden = !user;
     if (locationForm) locationForm.hidden = !isEditor;
-    if (alertTestForm) alertTestForm.hidden = !isEditor;
     setVisitorCounterVisibility(Boolean(user && isEditor));
     canEditAlerts = Boolean(user && isEditor);
     canEditLocations = Boolean(user && isEditor);
@@ -299,22 +291,7 @@
     document.querySelectorAll('[data-team-only="true"]').forEach(element => {
       element.hidden = !canManageRecords;
     });
-    const endpointTestPanel = document.getElementById("endpointTestPanel");
-    if (endpointTestPanel) endpointTestPanel.hidden = !canManageRecords;
-    if (canManageRecords) {
-      connectEndpointTests();
-    } else {
-      if (endpointTestUnsubscribe) {
-        endpointTestUnsubscribe();
-        endpointTestUnsubscribe = null;
-      }
-      cachedEndpointTests = [];
-      renderEndpointTests([]);
-    }
-    const simulatorPanel = document.getElementById('sensorSimulator');
-    if (simulatorPanel) simulatorPanel.hidden = !canManageRecords;
-    if (!canManageRecords) stopSensorSimulator('Simulator stopped. Sign in as an authorised team member to use test mode.');
-    ["deviceForm", "observationForm", "actionForm"].forEach(id => {
+    ["deviceForm", "actionForm"].forEach(id => {
       const form = document.getElementById(id);
       if (form) form.hidden = !canManageRecords;
     });
@@ -352,22 +329,19 @@
       const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
       return item.locationId === selectedLocation || (!item.locationId && device && device.locationId === selectedLocation);
     };
-    const inRange = cachedObservations.filter(item => {
+    const inRange = cachedObservations.filter(isDisplayableObservation).filter(item => {
       const date = parseDate(item);
       const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
       return date && date.getTime() >= cutoff && date.getTime() <= now &&
         Number.isFinite(raw) && raw >= 0 && raw <= 1023 && matchesLocation(item);
     });
-    const isTest = item => item.isSimulated === true || item.source === "browser_simulator";
-    const tests = inRange.filter(isTest);
     const ordered = [...inRange].sort((a,b) => parseDate(a) - parseDate(b));
     const latest = ordered[ordered.length - 1] || null;
     const rawOf = item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
-    setText("liveLatestTime", latest ? formatAlertTime(latest.timestamp || latest.createdAt) + (isTest(latest) ? " · TEST READING" : "") : "No saved reading yet");
+    setText("liveLatestTime", latest ? formatAlertTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
     setText("liveReadingCount", inRange.length);
-    setText("liveTestCount", tests.length);
     const reportingDevices = cachedDevices.filter(device =>
       getDeviceHeartbeatState(device, now).online &&
       (selectedLocation === "all" || device.locationId === selectedLocation)
@@ -378,12 +352,12 @@
       "Firestore live updates · " + cachedObservations.length + " saved observation(s) loaded";
     const subtitle = document.getElementById("liveChartSubtitle");
     if (subtitle) subtitle.textContent = "Last " + rangeDays + (rangeDays === 1 ? " day" : " days") +
-      " · " + inRange.length + " saved reading(s) · test readings labelled";
+      " · " + inRange.length + " physical sensor reading(s)";
     chartWrap.innerHTML = "";
     if (!ordered.length) {
       const empty = document.createElement("p");
       empty.className = "dashboard-empty-text";
-      empty.textContent = "No saved sensor readings in this time range. Register a device and send a test reading from Devices to populate this view.";
+      empty.textContent = "No physical sensor readings are available in this time range yet."
       chartWrap.appendChild(empty);
     } else {
       const values = ordered.map(rawOf);
@@ -391,7 +365,7 @@
       const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
       svg.setAttribute("viewBox","0 0 760 250");
       svg.setAttribute("role","img");
-      svg.setAttribute("aria-label","Combined raw ADC trend showing saved sensor and clearly marked test readings");
+      svg.setAttribute("aria-label","Raw ADC trend from physical sensor readings");
       [0,1,2,3].forEach(i => {
         const y = 25 + i*58;
         const grid = document.createElementNS("http://www.w3.org/2000/svg","line");
@@ -414,11 +388,10 @@
       points.forEach((point,index) => {
         const dot = document.createElementNS("http://www.w3.org/2000/svg","circle");
         dot.setAttribute("cx",String(point.x)); dot.setAttribute("cy",String(point.y));
-        dot.setAttribute("r",isTest(ordered[index])?"5":"3.5");
-        dot.setAttribute("fill",isTest(ordered[index])?"#c18b36":"#0d887d");
+        dot.setAttribute("r","3.5");
+        dot.setAttribute("fill","#0d887d");
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
         title.textContent = rawOf(ordered[index]) + " ADC · " +
-          (isTest(ordered[index]) ? "TEST READING · " : "SAVED READING · ") +
           formatAlertTime(ordered[index].timestamp || ordered[index].createdAt);
         dot.appendChild(title); svg.appendChild(dot);
       });
@@ -428,8 +401,8 @@
       minLabel.setAttribute("x","8"); minLabel.setAttribute("y","208"); minLabel.textContent=String(min);
       svg.append(maxLabel,minLabel); chartWrap.appendChild(svg);
       const note = document.createElement("p"); note.className="live-chart-footnote";
-      note.textContent = ordered.length + " saved readings · " + min + "–" + max +
-        " ADC · amber points are test readings · raw ADC is not calibrated dB/dB(A).";
+      note.textContent = ordered.length + " physical sensor readings · " + min + "–" + max +
+        " ADC · raw ADC is not calibrated dB/dB(A).";
       chartWrap.appendChild(note);
     }
 
@@ -547,7 +520,7 @@
     const readingsList = document.getElementById("dashboardLatestReadings");
     if (readingsList) {
       readingsList.innerHTML = "";
-      const recentObservations = [...cachedObservations].sort((a, b) => {
+      const recentObservations = cachedObservations.filter(isDisplayableObservation).sort((a, b) => {
         const ad = dashboardDate(a.timestamp || a.createdAt);
         const bd = dashboardDate(b.timestamp || b.createdAt);
         return (bd ? bd.getTime() : 0) - (ad ? ad.getTime() : 0);
@@ -572,12 +545,6 @@
           value.className = "dashboard-reading-value";
           value.textContent = raw === undefined || raw === null ? "—" : String(raw) + " ADC";
           row.append(main, value);
-          if (observation.isSimulated) {
-            const simulated = document.createElement("small");
-            simulated.className = "dashboard-simulated-tag";
-            simulated.textContent = "SIMULATED";
-            row.appendChild(simulated);
-          }
           readingsList.appendChild(row);
         });
       }
@@ -719,13 +686,12 @@
       return match ? match[1] : null;
     };
     const latestForLocation = location => {
-      const records = cachedObservations.filter(item => {
+      const records = cachedObservations.filter(isDisplayableObservation).filter(item => {
         const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
         const recordLocationId = item.locationId || (device && device.locationId);
         return recordLocationId === location.id;
       }).sort((a, b) => timestampOf(b) - timestampOf(a));
-      const real = records.find(item => item.isSimulated !== true);
-      return { real, test: real ? null : records.find(item => item.isSimulated === true) };
+      return records[0] || null;
     };
 
     floors.forEach(floor => {
@@ -740,9 +706,7 @@
       floor.rooms.forEach(roomNumber => {
         const location = cachedLocations.find(item => roomCodeOf(item) === roomNumber);
         const card = document.createElement(location ? "a" : "article");
-        const latest = location ? latestForLocation(location) : { real: null, test: null };
-        const record = latest.real || latest.test;
-        const isSimulatedReading = !latest.real && Boolean(latest.test);
+        const record = location ? latestForLocation(location) : null;
         const rawValue = record && (record.rawValue ?? record.rawAdc ?? record.raw_adc);
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
@@ -769,7 +733,7 @@
         name.textContent = roomNumber;
         const reading = document.createElement("span");
         reading.className = "floorplan-room-reading";
-        reading.textContent = valid ? raw + " ADC" + (isSimulatedReading ? " · TEST" : "") : !location ? "No sensor registered" : "No live reading";
+        reading.textContent = valid ? raw + " ADC" : !location ? "No sensor registered" : "No live reading";
         const status = document.createElement("span");
         status.className = "floorplan-room-status";
         status.textContent = !location || !roomDevices.length ? "NO SENSOR"
@@ -842,7 +806,7 @@
     section.appendChild(rangeControls);
 
     const devices = cachedDevices.filter(device => device.locationId === location.id);
-    const observations = cachedObservations.filter(item => {
+    const observations = cachedObservations.filter(isDisplayableObservation).filter(item => {
       if (item.locationId) return item.locationId === location.id;
       return devices.some(device => observationMatchesDevice(item, device));
     }).sort((a,b) => (locationReadingDate(b)?.getTime() || 0) - (locationReadingDate(a)?.getTime() || 0));
@@ -859,9 +823,9 @@
     }).sort((a,b) => (locationReadingDate({timestamp:b.createdAt})?.getTime() || 0) - (locationReadingDate({timestamp:a.createdAt})?.getTime() || 0));
     const latestByDevice = devices.map(device => ({
       device,
-      latest: observations.find(item => observationMatchesDevice(item, device)) || null
+      latest: observations.filter(isDisplayableObservation).find(item => observationMatchesDevice(item, device)) || null
     }));
-    const latestObservation = observations[0] || null;
+    const latestObservation = observations.find(isDisplayableObservation) || null;
     const onlineDeviceCount = devices.filter(device => getDeviceHeartbeatState(device).online).length;
     const isRecent = onlineDeviceCount > 0;
     const summary = document.createElement("div");
@@ -931,7 +895,7 @@
     const historyH = document.createElement("h2"); historyH.textContent = "Historical readings";
     const historyP = document.createElement("p"); historyP.textContent = "Saved raw ADC observations for this location";
     historyTitle.append(historyH,historyP); historyHeading.appendChild(historyTitle); historyPanel.appendChild(historyHeading);
-    const chartableObservations = historyObservations.filter(item => !item.isSimulated && Number.isFinite(Number(item.rawValue ?? item.rawAdc ?? item.raw_adc)));
+    const chartableObservations = historyObservations.filter(item => Number.isFinite(Number(item.rawValue ?? item.rawAdc ?? item.raw_adc)));
     if (chartableObservations.length >= 2) {
       const chartWrap = document.createElement("div"); chartWrap.className = "location-history-chart";
       const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -967,11 +931,11 @@
       }
       chartWrap.appendChild(svg); historyPanel.appendChild(chartWrap);
       const chartNote = document.createElement("p"); chartNote.className = "location-detail-note";
-      chartNote.textContent = "Chart uses up to 30 latest non-simulated saved readings. Simulated tests are labelled in the records below. Values are raw ADC, not calibrated sound levels.";
+      chartNote.textContent = "Chart uses up to 30 latest physical sensor readings. Values are raw ADC, not calibrated sound levels."
       historyPanel.appendChild(chartNote);
     } else {
       const empty = document.createElement("p"); empty.className = "dashboard-empty-text";
-      empty.textContent = historyObservations.length ? "Add more non-simulated readings to display a trend graph." : "No readings recorded for this location in the selected time range.";
+      empty.textContent = historyObservations.length ? "More physical sensor readings are needed to display a trend graph." : "No physical sensor readings recorded for this location in the selected time range."
       historyPanel.appendChild(empty);
     }
     const tableWrap = document.createElement("div"); tableWrap.className = "location-history-table";
@@ -981,7 +945,7 @@
         const value = document.createElement("strong"); value.textContent = String(item.rawValue ?? item.rawAdc ?? item.raw_adc ?? "—") + " ADC";
         const date = document.createElement("span"); date.textContent = formatAlertTime(item.timestamp || item.createdAt);
         const device = devices.find(entry => entry.id === item.deviceId);
-        const deviceLabel = document.createElement("small"); deviceLabel.textContent = (device ? device.deviceId : "Unlinked device") + (item.isSimulated ? " · SIMULATED" : "");
+        const deviceLabel = document.createElement("small"); deviceLabel.textContent = device ? device.deviceId : "Unlinked device";
         row.append(value,date,deviceLabel); tableWrap.appendChild(row);
       });
     }
@@ -1224,48 +1188,6 @@
     });
   }
 
-  if (alertTestForm) {
-    alertTestForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      if (!canEditAlerts) {
-        if (alertTestMessage) alertTestMessage.textContent = "Sign in with an authorised team account first.";
-        return;
-      }
-      const locationId = alertLocationSelect.value;
-      const location = cachedLocations.find(item => item.id === locationId);
-      const rawAdc = Number(document.getElementById("alertRawAdc").value);
-      if (!location) {
-        if (alertTestMessage) alertTestMessage.textContent = "Add and select a classroom location first.";
-        return;
-      }
-      if (!Number.isInteger(rawAdc) || rawAdc < 0 || rawAdc > 1023) {
-        if (alertTestMessage) alertTestMessage.textContent = "Enter a raw ADC value from 0 to 1023.";
-        return;
-      }
-      alertTestSubmit.disabled = true;
-      alertTestSubmit.textContent = "Creating…";
-      if (alertTestMessage) alertTestMessage.textContent = "";
-      try {
-        await window.NoiseMap.addAlert({
-          locationId,
-          classroomName: location.name,
-          rawAdc,
-          warningCount: 3,
-          source: "manual_test"
-        });
-        if (alertTestMessage) alertTestMessage.textContent = "TEST ALERT created. No sensor event or Action Tracker record was generated.";
-      } catch (error) {
-        console.error("Could not create test alert:", error);
-        if (alertTestMessage) alertTestMessage.textContent = error.code === "permission-denied"
-          ? "Permission denied. Check the Firestore alerts rule and teamMembers UID."
-          : "Could not create the test alert. Please try again.";
-      } finally {
-        alertTestSubmit.disabled = false;
-        alertTestSubmit.textContent = "Create test alert";
-      }
-    });
-  }
-
   if (locationForm) {
     locationForm.addEventListener("submit", async event => {
       event.preventDefault();
@@ -1319,31 +1241,17 @@
   }
 
   function populateDeviceSelects(devices) {
-    ["observationDevice", "simulatorDevice"].forEach(id => {
+    ["observationDevice"].forEach(id => {
       const select = document.getElementById(id);
       if (!select) return;
       const previous = select.value;
-      select.innerHTML = id === "simulatorDevice" ? '<option value="">Select device(s)</option>' : '<option value="">No device selected</option>';
-      if (id === "simulatorDevice" && devices.length > 1) {
-        const allOption = document.createElement("option");
-        allOption.value = "all";
-        allOption.textContent = "All registered devices";
-        select.appendChild(allOption);
-      }
+      select.innerHTML = '<option value="">No device selected</option>';
       devices.forEach(device => {
         const option = document.createElement("option");
         option.value = device.id;
         option.textContent = device.deviceId || "Unnamed device";
         select.appendChild(option);
       });
-      if (id === "simulatorDevice" && devices.length > 1) {
-        // Default to every registered device so the whole campus can be tested together.
-        select.value = previous === "all" || !previous || !devices.some(device => device.id === previous)
-          ? "all"
-          : previous;
-      } else if (previous && devices.some(device => device.id === previous)) {
-        select.value = previous;
-      }
     });
   }
 
@@ -1427,7 +1335,7 @@
 
     devices.forEach(device => {
       const location = cachedLocations.find(item => item.id === device.locationId);
-      const latest = cachedObservations.find(item => item.deviceId === device.id || item.deviceId === device.deviceId);
+      const latest = cachedObservations.filter(isDisplayableObservation).find(item => item.deviceId === device.id || item.deviceId === device.deviceId);
       const raw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
       const timeValue = latest && (latest.timestamp || latest.createdAt);
       const readingDate = timeValue
@@ -1435,16 +1343,10 @@
         : null;
       const ageMs = readingDate && !Number.isNaN(readingDate.getTime()) ? now - readingDate.getTime() : Infinity;
       const heartbeat = getDeviceHeartbeatState(device, now);
-      const simulatorSelect = document.getElementById("simulatorDevice");
-      const simulatorTargetsAll = Boolean(simulatorInterval && simulatorSelect && simulatorSelect.value === "all");
-      const simulatorTargetsThis = Boolean(simulatorInterval && simulatorSelect &&
-        (simulatorTargetsAll || simulatorSelect.value === device.id));
       const isRecent = heartbeat.online;
       if (isRecent) recentCount++;
-      const displayStatus = simulatorTargetsThis ? "TEST ACTIVE" : heartbeat.label;
-      const displayDetail = simulatorTargetsThis
-        ? "Automatic simulator is sending test readings every 5 seconds. This is not a physical hardware heartbeat."
-        : heartbeat.detail;
+      const displayStatus = heartbeat.label;
+      const displayDetail = heartbeat.detail;
 
       if (monitorGrid) {
         const card = document.createElement("article");
@@ -1454,7 +1356,7 @@
         const name = document.createElement("h3");
         name.textContent = device.deviceId || "Unnamed device";
         const status = document.createElement("span");
-        status.className = "device-monitor-status " + ((isRecent || simulatorTargetsThis) ? "is-online" : "is-offline");
+        status.className = "device-monitor-status " + (isRecent ? "is-online" : "is-offline");
         status.textContent = displayStatus;
         top.append(name, status);
         const reading = document.createElement("div");
@@ -1603,8 +1505,9 @@
     const empty = document.getElementById("observationEmpty");
     if (!list) return;
     list.innerHTML = "";
-    if (empty) empty.hidden = observations.length > 0;
-    observations.forEach(observation => {
+    const visibleObservations = observations.filter(isDisplayableObservation);
+    if (empty) empty.hidden = visibleObservations.length > 0;
+    visibleObservations.forEach(observation => {
       const location = cachedLocations.find(item => item.id === observation.locationId);
       const device = cachedDevices.find(item => item.id === observation.deviceId);
       const raw = observation.rawValue ?? observation.rawAdc ?? observation.raw_adc;
@@ -1612,7 +1515,7 @@
       list.appendChild(recordCard(
         location ? location.name : "Observation record",
         "Raw reading: " + (raw === undefined ? "not recorded" : raw + " ADC") + " · Device: " + (device ? device.deviceId : (observation.deviceId || "Not linked")),
-        (observation.isSimulated ? "SIMULATED TEST · " : "") + "Recorded: " + formatAlertTime(dateValue),
+        "Recorded: " + formatAlertTime(dateValue),
         "Observation", observation.id
       ));
     });
@@ -1696,62 +1599,7 @@
     });
   }
 
-  function renderEndpointTests(items) {
-    const list = document.getElementById("endpointTestList");
-    const status = document.getElementById("endpointTestStatus");
-    if (!list) return;
-    list.innerHTML = "";
-    if (!items.length) {
-      if (status) status.textContent = "Connected. No endpoint test records were found in this collection yet.";
-      const empty = document.createElement("p");
-      empty.className = "dashboard-empty-text";
-      empty.textContent = "No Apps Script endpoint test records yet.";
-      list.appendChild(empty);
-      return;
-    }
-    if (status) status.textContent = "Connected · " + items.length + " endpoint test record(s). These are not live sensor readings.";
-    [...items].sort((a, b) => {
-      const dateOf = value => value && typeof value.toDate === "function" ? value.toDate() : new Date(value || 0);
-      return dateOf(b.createdAt || b.timestamp) - dateOf(a.createdAt || a.timestamp);
-    }).forEach(item => {
-      const card = document.createElement("article");
-      card.className = "firestore-location-card";
-      const details = document.createElement("div");
-      details.className = "firestore-location-details";
-      const heading = document.createElement("h3");
-      heading.textContent = "Endpoint test · " + (item.status || "record received");
-      const description = document.createElement("p");
-      const raw = item.rawValue ?? item.rawAdc ?? item.raw_adc;
-      description.textContent = "Source: " + (item.source || "Apps Script test") +
-        " · Simulated: " + (item.isSimulated === true ? "Yes" : "Not marked") +
-        (raw === undefined || raw === null ? "" : " · Raw value: " + raw + " ADC");
-      const meta = document.createElement("p");
-      meta.textContent = "Saved: " + formatAlertTime(item.createdAt || item.timestamp) + " · Document: " + item.id;
-      details.append(heading, description, meta);
-      const tag = document.createElement("span");
-      tag.className = "firestore-location-status";
-      tag.textContent = "TEST ONLY";
-      card.append(details, tag);
-      list.appendChild(card);
-    });
-  }
 
-  function connectEndpointTests() {
-    if (!canManageRecords || !window.NoiseMap || !window.NoiseMap.configured || endpointTestUnsubscribe) return;
-    const status = document.getElementById("endpointTestStatus");
-    if (status) status.textContent = "Loading endpoint test records…";
-    endpointTestUnsubscribe = window.NoiseMap.subscribeEndpointTests(items => {
-      cachedEndpointTests = items;
-      renderEndpointTests(items);
-    }, error => {
-      console.error("Could not load endpoint test records:", error);
-      if (status) status.textContent = error.code === "permission-denied"
-        ? "Access denied. Confirm the endpoint_test_observations read rule and team membership."
-        : "Could not load endpoint test records. Check the Firestore connection.";
-    });
-  }
-
-  function connectActions() {
     if (!canManageRecords || !window.NoiseMap || !window.NoiseMap.configured) return;
     actionUnsubscribe = window.NoiseMap.subscribeActions(items => {
       cachedActions = items;
@@ -1787,108 +1635,12 @@
     });
   }
 
-  function setSimulatorStatus(message) {
-    const status = document.getElementById("simulatorStatus");
-    if (status) status.textContent = message;
-  }
-
-  async function createSimulatedReading() {
-    if (!canManageRecords || !window.NoiseMap || !window.NoiseMap.configured) {
-      stopSensorSimulator("Test readings unavailable. Check team sign-in and Firebase connection.");
-      return;
-    }
-    const select = document.getElementById("simulatorDevice");
-    const selectedValue = select && select.value;
-    const targets = selectedValue === "all"
-      ? cachedDevices
-      : cachedDevices.filter(item => item.id === selectedValue);
-    if (!targets.length) {
-      setSimulatorStatus("Select a registered device or All registered devices first.");
-      return;
-    }
-    try {
-      const saved = [];
-      for (const device of targets) {
-        const rawValue = Math.floor(100 + Math.random() * 801);
-        await window.NoiseMap.addObservation({
-          deviceId: device.id, locationId: device.locationId || null, rawValue,
-          measurementType: "raw_adc", unit: "ADC (0-1023)",
-          source: "browser_simulator", isSimulated: true, simulatorSessionId
-        });
-        simulatorReadingCount++;
-        saved.push((device.deviceId || "Device") + ": " + rawValue + " ADC");
-      }
-      setSimulatorStatus("Saved " + saved.length + " test reading(s) to Firestore · " + saved.join(" · ") + ". Live Monitoring updates automatically. TEST DATA.");
-    } catch (error) {
-      console.error("Could not save test readings:", error);
-      setSimulatorStatus(error.code === "permission-denied"
-        ? "Permission denied. Confirm team membership and Firestore observation write rules."
-        : "Could not save test readings. Check Firebase connection and try again.");
-      stopSensorSimulator();
-    }
-  }
-
-  function stopSensorSimulator(message) {
-    if (simulatorInterval) { clearInterval(simulatorInterval); simulatorInterval = null; }
-    const start = document.getElementById("simulatorStart");
-    const stop = document.getElementById("simulatorStop");
-    if (start) start.disabled = false;
-    if (stop) stop.disabled = true;
-    if (message) setSimulatorStatus(message);
-    renderDevices(cachedDevices);
-  }
-
-  function startSensorSimulator() {
-    if (!canManageRecords || simulatorInterval) return;
-    const select = document.getElementById("simulatorDevice");
-    if (select && cachedDevices.length > 1) select.value = "all";
-    if (!select || !cachedDevices.length) {
-      setSimulatorStatus("No registered devices found. Add devices before starting the automatic test.");
-      return;
-    }
-    simulatorSessionId = "sim_" + Date.now();
-    simulatorReadingCount = 0;
-    const start = document.getElementById("simulatorStart");
-    const stop = document.getElementById("simulatorStop");
-    if (start) start.disabled = true;
-    if (stop) stop.disabled = false;
-    setSimulatorStatus("Automatic test running for ALL " + cachedDevices.length + " registered device(s). Each device receives a test reading every 5 seconds.");
-    simulatorInterval = setInterval(createSimulatedReading, 5000);
-    renderDevices(cachedDevices);
-    createSimulatedReading();
-  }
-
-  const simulatorOneButton = document.getElementById("simulatorOneReading");
-  const simulatorStartButton = document.getElementById("simulatorStart");
-  const simulatorStopButton = document.getElementById("simulatorStop");
-  if (simulatorOneButton) simulatorOneButton.addEventListener("click", () => {
-    if (!canManageRecords) return;
-    simulatorSessionId = "sim_" + Date.now();
-    simulatorReadingCount = 0;
-    createSimulatedReading();
-  });
-  if (simulatorStartButton) simulatorStartButton.addEventListener("click", startSensorSimulator);
-  if (simulatorStopButton) simulatorStopButton.addEventListener("click", () => stopSensorSimulator("Simulator stopped. Existing test readings remain saved in Historical Data."));
-
   wireRecordForm("deviceForm", "deviceSubmit", "Add device", "addDevice", () => ({
     deviceId: document.getElementById("deviceId").value.trim(),
     locationId: document.getElementById("deviceLocation").value,
     hardware: document.getElementById("deviceHardware").value.trim(),
     connectionStatus: document.getElementById("deviceStatus").value
   }), "Device added to NoiseMap.");
-
-  wireRecordForm("observationForm", "observationSubmit", "Add observation", "addObservation", () => {
-    const rawValue = Number(document.getElementById("observationRawValue").value);
-    const dateInput = document.getElementById("observationTimestamp").value;
-    return {
-      deviceId: document.getElementById("observationDevice").value || null,
-      locationId: document.getElementById("observationLocation").value || null,
-      rawValue,
-      measurementType: "raw_adc",
-      unit: "ADC (0-1023)",
-      timestamp: dateInput ? new Date(dateInput) : null
-    };
-  }, "Observation added to historical data.");
 
   wireRecordForm("actionForm", "actionSubmit", "Add action", "addAction", () => ({
     description: document.getElementById("actionDescription").value.trim(),
