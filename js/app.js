@@ -498,7 +498,7 @@
 
   function renderDashboard() {
     renderLiveMonitoring();
-    const activeLocations = cachedLocations.filter(item => String(item.status || "").toLowerCase() === "active");
+    const activeLocations = cachedLocations.filter(item => getLocationLiveState(item, Date.now()).active);
     const now = Date.now();
     const recentlyReporting = cachedDevices.filter(device =>
       getDeviceHeartbeatState(device, now).online
@@ -593,9 +593,9 @@
           const name = document.createElement("strong");
           name.textContent = location.name || "Unnamed location";
           const status = document.createElement("span");
-          const locationStatus = String(location.status || "planned").toLowerCase();
-          status.className = "location-live-status" + (locationStatus === "active" ? " is-active" : locationStatus === "offline" ? " is-offline" : "");
-          status.textContent = location.status || "planned";
+          const liveState = getLocationLiveState(location);
+          status.className = "location-live-status" + (liveState.active ? " is-active" : " is-offline");
+          status.textContent = liveState.label;
           link.append(name, status);
           locationsList.appendChild(link);
         });
@@ -622,8 +622,9 @@
       const description = document.createElement("p");
       description.textContent = location.description || "No description added.";
       const meta = document.createElement("span");
-      meta.className = "firestore-location-status";
-      meta.textContent = location.status || "planned";
+      const liveState = getLocationLiveState(location);
+      meta.className = "firestore-location-status" + (liveState.active ? " is-active" : " is-offline");
+      meta.textContent = liveState.label;
       details.append(name, description);
       const openLink = document.createElement("a");
       openLink.className = "location-open-link";
@@ -710,7 +711,7 @@
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
         const roomDevices = location ? cachedDevices.filter(device => device.locationId === location.id) : [];
-        const onlineCount = roomDevices.filter(device => getDeviceHeartbeatState(device).online).length;
+        const onlineCount = location ? (getLocationLiveState(location).active ? roomDevices.filter(device => getDeviceHeartbeatState(device).online).length : 0) : 0;
         const plannedCount = roomDevices.filter(device => getDeviceHeartbeatState(device).label === "Planned").length;
         const connectionState = !location || !roomDevices.length ? "no-sensor"
           : onlineCount ? "online" : plannedCount === roomDevices.length ? "planned" : "offline";
@@ -825,14 +826,15 @@
       latest: observations.filter(isDisplayableObservation).find(item => observationMatchesDevice(item, device)) || null
     }));
     const latestObservation = observations.find(isDisplayableObservation) || null;
+    const liveState = getLocationLiveState(location);
     const onlineDeviceCount = devices.filter(device => getDeviceHeartbeatState(device).online).length;
-    const isRecent = onlineDeviceCount > 0;
+    const isRecent = liveState.active;
     const summary = document.createElement("div");
     summary.className = "location-detail-summary";
     const summaryItems = [
-      ["Location status", location.status || "planned"],
+      ["Location status", liveState.label],
       ["Registered sensors", String(devices.length)],
-      ["Sensor status", isRecent ? onlineDeviceCount + " online · heartbeat" : devices.length ? "Offline · no recent heartbeat" : "No sensor assigned"],
+      ["Sensor status", isRecent ? onlineDeviceCount + " active · sending readings" : devices.length ? "Offline · no recent readings" : "No sensor assigned"],
       ["Latest raw reading", latestObservation ? String(latestObservation.rawValue ?? latestObservation.rawAdc ?? latestObservation.raw_adc ?? "—") + " ADC" : "—"]
     ];
     summaryItems.forEach(([label,value]) => {
@@ -1277,6 +1279,30 @@
     const ageText = ageMinutes < 60 ? ageMinutes + " min ago" :
       Math.floor(ageMinutes / 60) + " hr ago";
     return { online: false, label: "Offline", detail: "Last heartbeat: " + ageText };
+  }
+
+  // A location is Active only when an assigned device has a fresh heartbeat
+  // AND has produced a recent, valid physical sensor observation.
+  function getLocationLiveState(location, now = Date.now()) {
+    const devices = cachedDevices.filter(device => device.locationId === location.id);
+    if (!devices.length) return { active: false, label: "Offline", detail: "No active sensor data" };
+
+    const activeDevice = devices.find(device => {
+      if (!getDeviceHeartbeatState(device, now).online) return false;
+      return cachedObservations.some(observation => {
+        if (!isDisplayableObservation(observation)) return false;
+        const belongsToDevice = observationMatchesDevice(observation, device);
+        const belongsToLocation = observation.locationId === location.id;
+        if (!belongsToDevice && !belongsToLocation) return false;
+        const raw = Number(observation.rawValue ?? observation.rawAdc ?? observation.raw_adc);
+        if (!Number.isFinite(raw) || raw < 0 || raw > 1023) return false;
+        const date = dashboardDate(observation.timestamp || observation.createdAt);
+        return date && now - date.getTime() >= 0 && now - date.getTime() <= NM_HEARTBEAT_TIMEOUT_MS;
+      });
+    });
+    return activeDevice
+      ? { active: true, label: "Active", detail: "Device connected and sending recent readings" }
+      : { active: false, label: "Offline", detail: "No recent sensor readings from a connected device" };
   }
 
   function renderDevices(devices) {
