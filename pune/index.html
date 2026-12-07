@@ -45,7 +45,7 @@
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
  const markers={};
  function zoneForRecord(d){const text=[d.region,d.regionName,d.city,d.area,d.zone,d.regionalZone,d.locationName,d.name].filter(Boolean).join(" ").toLowerCase();return zones.find(z=>text.includes(z.name.toLowerCase()))}
- function statusFor(z){const loc=locations.find(l=>zoneForRecord({...l,name:l.name})?.id===z.id);const dev=devices.filter(d=>(d.region||d.city||d.zone||d.regionalZone||"").toLowerCase().includes(z.name.toLowerCase())|| (loc&&d.locationId===loc.id));return dev.some(d=>["active","online","connected"].includes(String(d.connectionStatus||d.status||"").toLowerCase()))?"Active":"Planned"}
+ function statusFor(z){const loc=locations.find(l=>zoneForRecord({...l,name:l.name})?.id===z.id);const dev=devices.filter(d=>zoneForRecord({...d,zone:d.zone||d.regionalZone||d.locationName||d.area||d.regionName})?.id===z.id|| (loc&&d.locationId===loc.id));return dev.some(d=>["active","online","connected"].includes(String(d.connectionStatus||d.status||"").toLowerCase()))?"Active":"Planned"}
  function renderZones(){
   $("zone-list").innerHTML=zones.map(z=>'<button class="zone '+(selected===z.id?'active':'')+'" data-zone="'+z.id+'"><span class="zone-top"><strong>'+z.name+'</strong><span class="status" style="'+(statusFor(z)==="Active"?'background:#e2f8ef;color:#087c58':'')+'">'+statusFor(z)+'</span></span><small>'+z.context+'</small></button>').join("");
   $("zone-list").querySelectorAll("[data-zone]").forEach(b=>b.addEventListener("click",()=>selectZone(b.dataset.zone)));
