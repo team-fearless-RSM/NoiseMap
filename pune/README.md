@@ -2,9 +2,11 @@
 
 This folder contains a separate regional-facing NoiseMap Pune experience. It does not replace the existing school-level homepage.
 
-## Preview
-After the branch is merged and GitHub Pages publishes the repository, open:
+## Preview and deployment
+The repository's GitHub Pages workflow must copy `pune/index.html` into the published artifact at `_site/pune/index.html`. This regional branch includes that workflow update. After the pull request is merged and the Pages workflow succeeds, open:
 `https://team-fearless-rsm.github.io/NoiseMap/pune/`
+
+Until then, the page exists only on the feature branch and is not publicly deployed.
 
 ## Initial proposed zones
 - Shivajinagar — central-city / educational context
