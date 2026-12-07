@@ -1209,7 +1209,7 @@
 
 
   function populateRecordLocationSelects(locations) {
-    ["deviceLocation", "observationLocation"].forEach(id => {
+    ["deviceLocation"].forEach(id => {
       const select = document.getElementById(id);
       if (!select) return;
       const previous = select.value;
@@ -1225,7 +1225,7 @@
   }
 
   function populateDeviceSelects(devices) {
-    ["observationDevice"].forEach(id => {
+    [].forEach(id => {
       const select = document.getElementById(id);
       if (!select) return;
       const previous = select.value;
@@ -1584,6 +1584,7 @@
   }
 
 
+  function connectActions() {
     if (!canManageRecords || !window.NoiseMap || !window.NoiseMap.configured) return;
     actionUnsubscribe = window.NoiseMap.subscribeActions(items => {
       cachedActions = items;
