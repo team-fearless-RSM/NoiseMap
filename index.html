@@ -64,11 +64,6 @@
         <div class="topbar-right"><span class="status-dot"></span><span id="signedInEmail">Public view</span><a class="team-login-button" href="#live-monitoring" style="text-decoration:none" aria-label="Open live monitoring">Live Monitoring</a><button class="team-login-button" id="teamSignInButton" type="button">Team sign in</button><button class="signout-button" id="signOutButton" type="button" hidden>Sign out</button><span class="top-avatar">TF</span></div>
       </header>
 
-      <aside class="prototype-status-banner" role="note" aria-label="Prototype status">
-        <span class="prototype-status-label">PROTOTYPE STATUS</span>
-        <p>NoiseMap is under development and testing. Some views may be empty while physical sensor connectivity is validated. Current LM393 readings are raw ADC values, not calibrated dB or dB(A).</p>
-      </aside>
-
       <section class="page-content" id="overview">
         <div class="welcome-row">
           <div>
@@ -144,19 +139,18 @@
           <div><h1>Live Monitoring</h1><p class="intro">Track saved sensor observations as they arrive in Firestore.</p></div>
           <span class="live-monitor-connection" id="liveMonitorConnection">Connecting to Firestore…</span>
         </div>
-        <p class="live-monitor-disclaimer">This is the main NoiseMap monitoring view. It plots every saved observation from Firestore, including clearly labelled test readings sent from Devices. Test readings exercise the full data-to-dashboard flow but are not physical measurements or environmental evidence. Values are raw ADC (0–1023), not dB or dB(A).</p>
+        <p class="live-monitor-disclaimer">This view displays observations received from registered physical sensors. Values are raw ADC (0–1023), not calibrated dB or dB(A).</p>
         <div class="live-monitor-controls panel">
           <div><label for="liveMonitorRange">Time range</label><select id="liveMonitorRange"><option value="24">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></div>
           <div><label for="liveMonitorLocation">Monitoring location</label><select id="liveMonitorLocation"><option value="all">All locations</option></select></div>
         </div>
         <div class="live-monitor-kpis">
           <article class="stat-card"><div class="stat-top"><span>Latest saved reading</span><span class="stat-icon teal">●</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">No saved reading yet</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Saved readings in range</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveReadingCount">0</div><div class="stat-foot">Device + test readings</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Saved readings in range</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveReadingCount">0</div><div class="stat-foot">Physical sensor readings</div></article>
           <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 2 minutes</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Test readings</span><span class="stat-icon amber">!</span></div><div class="stat-value" id="liveTestCount">0</div><div class="stat-foot">Included in trend · clearly labelled</div></article>
         </div>
         <section class="panel live-monitor-chart-panel">
-          <div class="panel-heading"><div><h2>All saved readings</h2><p id="liveChartSubtitle">Device + test readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved readings · amber = test</span></div>
+          <div class="panel-heading"><div><h2>All saved readings</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
           <div class="live-chart-wrap" id="liveChartWrap"><p class="dashboard-empty-text">Waiting for saved sensor observations.</p></div>
         </section>
 
@@ -165,7 +159,7 @@
           <div class="live-chart-wrap" id="liveLocationChartWrap"><p class="dashboard-empty-text">No location data available for comparison.</p></div>
         </section>
         <section class="panel live-monitor-table-panel">
-          <div class="panel-heading"><div><h2>Latest observations</h2><p>Most recent saved records · test entries are labelled</p></div></div>
+          <div class="panel-heading"><div><h2>Latest observations</h2><p>Most recent physical sensor records</p></div></div>
           <div id="liveRealReadings" class="live-monitor-records"><p class="dashboard-empty-text">No non-simulated observations recorded yet.</p></div>
         </section>
       </section>
@@ -203,18 +197,8 @@
       <section class="page-content secondary-page" id="alerts" data-team-only="true" hidden>
         <div class="eyebrow">CLASSROOM MONITORING</div>
         <h1>Staffroom Alerts</h1>
-        <p class="intro">Staff-only records of sustained classroom noise events from authenticated devices, browser threshold monitoring and clearly labelled team tests. Browser monitoring works only while this page is open.</p>
+        <p class="intro">Staff-only records of sustained classroom noise events from authenticated physical sensors. Browser monitoring works only while this page is open.</p>
         <div class="alert-summary"><span class="alert-live-dot"></span><span id="alertConnectionStatus">Connecting to live alerts…</span></div>
-        <form class="panel alert-test-form" id="alertTestForm" hidden>
-          <div class="panel-heading"><div><h2>Test the staffroom dashboard</h2>Create a clearly labelled test alert. This does not come from the sensor and does not create an Action Tracker record.</div><span class="pill">TEAM ONLY</span></div>
-          <label for="alertLocation">Classroom</label>
-          <select id="alertLocation" required><option value="">Select a classroom</option></select>
-          <label for="alertRawAdc">Raw sensor reading (ADC 0–1023)</label>
-          <input id="alertRawAdc" type="number" min="0" max="1023" required>
-          <button class="location-submit" id="alertTestSubmit" type="submit">Create test alert</button>
-          <p class="location-form-message" id="alertTestMessage" role="status" aria-live="polite"></p>
-        </form>
-
         <section class="panel alert-settings-panel" aria-labelledby="audioMonitorTitle">
           <div class="alert-settings-header">
             <div>
@@ -227,7 +211,6 @@
                 <span class="slider" aria-hidden="true"></span>
                 <span class="toggle-label">Sound Enabled</span>
               </label>
-              <button class="secondary-button" id="testToneBtn" type="button">Test Chime 🔔</button>
             </div>
           </div>
           <div class="alert-threshold-row">
@@ -245,11 +228,11 @@
             </div>
           </div>
           <p class="audio-monitor-status" id="audioMonitorStatus" role="status" aria-live="polite">Audio alerts are off until enabled. The browser page must remain open to monitor.</p>
-          <p class="audio-monitor-note">Uses raw ADC values, not calibrated dB/dB(A). Only authenticated Arduino Uno + HC-05 readings are considered; simulated and manual test data are excluded. Consecutive readings must arrive no more than 15 seconds apart. A browser chime requires this page to remain open and audio to be enabled.</p>
+          <p class="audio-monitor-note">Uses raw ADC values, not calibrated dB/dB(A). Only authenticated physical sensor readings are considered. Consecutive readings must arrive no more than 15 seconds apart. This browser monitor works only while the page remains open and audio is enabled.</p>
         </section>
         <div class="alert-list" id="staffroomAlertList" aria-live="polite"></div>
         <div class="panel empty-panel" id="alertsEmpty"><span class="empty-icon">✓</span><h2>No classroom alerts</h2><p>Hardware alerts appear after authenticated firmware submits a valid staffroom_alert event. Browser threshold incidents are saved here when an authorised team member is signed in and consecutive live Arduino Uno + HC-05 readings remain above the selected raw ADC threshold.</p></div>
-        <p class="alert-footnote">Test alerts are clearly marked. Only authorised team members can manage classroom alerts.</p>
+        <p class="alert-footnote">Only authorised team members can manage classroom alerts.</p>
       </section>
       <section class="page-content secondary-page" id="devices">
         <div class="eyebrow">WORKSPACE</div><h1>Devices</h1>
@@ -264,24 +247,6 @@
           <div class="device-monitor-grid" id="deviceMonitorGrid" aria-live="polite"></div>
           <p class="device-monitor-footnote">Experimental calibration is an estimate only. The LM393 module is not a certified sound-level meter; do not report these values as dB(A) or regulatory measurements.</p>
           <p class="device-monitor-footnote" id="deviceMonitorNote">Waiting for registered devices and saved observations. Raw ADC values are not decibels.</p>
-        </section>
-        <section class="panel sensor-simulator" id="sensorSimulator" hidden aria-label="Sensor simulator">
-          <div class="panel-heading"><div><h2>Sensor simulator</h2><p>Generate clearly labelled test readings while the physical NodeMCU is unavailable.</p></div><span class="simulator-badge">TEST MODE</span></div>
-          <label for="simulatorDevice">Select device(s)</label>
-          <select id="simulatorDevice"><option value="">Select device(s)</option></select>
-          <div class="simulator-controls">
-            <button class="location-submit" type="button" id="simulatorOneReading">Send one test reading</button>
-            <button class="simulator-start" type="button" id="simulatorStart">Start automatic test</button>
-            <button class="simulator-stop" type="button" id="simulatorStop" disabled>Stop</button>
-          </div>
-          <p class="simulator-status" id="simulatorStatus" role="status">Simulator stopped. No readings are being generated.</p>
-          <p class="simulator-disclaimer">These test readings are saved to the same Firestore observations collection used by the monitoring dashboard. Choose one device or All registered devices. Every record remains marked SIMULATED / TEST, appears in Live Monitoring and historical records, and is excluded from hardware alerts and environmental evidence.</p>
-        </section>
-        <section class="panel sensor-simulator" id="endpointTestPanel" hidden aria-label="Apps Script endpoint test records">
-          <div class="panel-heading"><div><h2>Apps Script endpoint verification</h2><p>Authenticated test records received by the web app and saved separately from live sensor observations.</p></div><span class="simulator-badge">TEAM ONLY · TEST DATA</span></div>
-          <p class="simulator-disclaimer">These records verify the Apps Script-to-Firestore path. They are not live environmental readings and are excluded from sensor history, alerts and Action Tracker.</p>
-          <p class="simulator-status" id="endpointTestStatus" role="status">Sign in as an authorised team member to view endpoint test records.</p>
-          <div class="firestore-location-list" id="endpointTestList" aria-live="polite"></div>
         </section>
         <form class="panel location-form record-form" id="deviceForm" hidden>
           <div class="panel-heading"><div><h2>Register a device</h2><p>Register the planned Arduino-based sensor unit. Registration does not connect hardware or create live readings.</p></div></div>
@@ -310,7 +275,7 @@
       </section>
       <section class="page-content secondary-page" id="history">
         <div class="eyebrow">WORKSPACE</div><h1>Historical Data</h1>
-        <p class="intro">View stored raw sensor observations by location and device. Raw ADC values are not calibrated dB/dB(A).</p>
+        <p class="intro">View physical sensor observations by location and device. Raw ADC values are not calibrated dB/dB(A).</p>
         <section class="panel exposure-panel" aria-labelledby="exposureTitle">
           <div class="panel-heading"><div><h2 id="exposureTitle">Rolling 45-minute sound exposure estimate</h2><p>Energy-weighted estimate from calibrated physical sensor readings only</p></div><span class="exposure-tag">EXPERIMENTAL</span></div>
           <div id="exposureEstimateList" class="exposure-estimate-list" aria-live="polite"><p class="dashboard-empty-text">Add a two-point experimental calibration to a device to calculate an estimate.</p></div>
@@ -327,14 +292,6 @@
           </div>
           <p class="history-export-note">Exports matching observations from the records currently loaded in NoiseMap (up to 300 latest records). Raw ADC is not dB/dB(A).</p>
         </div>
-        <form class="panel location-form record-form" id="observationForm" hidden>
-          <div class="panel-heading"><div><h2>Add an observation</h2><p>Use this for a manually recorded raw ADC reading or a verified test record.</p></div></div>
-          <label for="observationLocation">Location</label><select id="observationLocation"><option value="">Select a location</option></select>
-          <label for="observationDevice">Device</label><select id="observationDevice"><option value="">No device selected</option></select>
-          <label for="observationRawValue">Raw sensor reading (ADC 0–1023)</label><input id="observationRawValue" type="number" min="0" max="1023" step="1" required placeholder="e.g. 420">
-          <label for="observationTimestamp">Date and time (optional)</label><input id="observationTimestamp" type="datetime-local">
-          <button class="location-submit" id="observationSubmit" type="submit">Add observation</button><p class="location-form-message" id="observationFormMessage" role="status"></p>
-        </form>
         <div class="firestore-location-list" id="observationList" aria-live="polite"></div>
         <div class="panel empty-panel" id="observationEmpty"><span class="empty-icon">⌁</span><h2>No historical records yet</h2><p>Saved sensor observations will appear here when data is received.</p></div>
       </section>
