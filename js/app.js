@@ -1224,21 +1224,6 @@
     });
   }
 
-  function populateDeviceSelects(devices) {
-    [].forEach(id => {
-      const select = document.getElementById(id);
-      if (!select) return;
-      const previous = select.value;
-      select.innerHTML = '<option value="">No device selected</option>';
-      devices.forEach(device => {
-        const option = document.createElement("option");
-        option.value = device.id;
-        option.textContent = device.deviceId || "Unnamed device";
-        select.appendChild(option);
-      });
-    });
-  }
-
   function recordCard(title, description, meta, collection, id) {
     const card = document.createElement("article");
     card.className = "firestore-location-card";
@@ -1386,7 +1371,6 @@
     if (noteEl) noteEl.textContent = devices.length
       ? "Online means an authenticated heartbeat reached the ingestion service within the last 2 minutes. A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
       : "No devices are registered yet. Add a device below to begin tracking its connection status.";
-    populateDeviceSelects(devices);
     renderExposureEstimate();
   }
 
