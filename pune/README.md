@@ -17,6 +17,26 @@ Until then, the page exists only on the feature branch and is not publicly deplo
 
 These are planning zones, not confirmed installations. Map markers are approximate area references, not approved sensor coordinates.
 
+## Register the five planned zones in Firebase
+
+The repository includes `pune/seed-zones.mjs`, an idempotent seed script for five planned location documents. It writes only to the `locations` collection, uses stable document IDs (`PUNE-SHIVAJINAGAR`, `PUNE-SWARGATE`, `PUNE-HADAPSAR`, `PUNE-KOTHRUD`, `PUNE-YERAWADA`), and deliberately leaves exact coordinates null until sites are approved. It does not create devices or observations.
+
+Run it from a trusted computer with Node.js installed:
+
+```bash
+mkdir noisemap-seed && cd noisemap-seed
+npm init -y
+npm install firebase-admin
+# Save pune/seed-zones.mjs into this folder
+# Download a service-account key securely from Firebase Console > Project settings > Service accounts
+# Keep the JSON key outside the Git repository and never share or commit it
+export GOOGLE_APPLICATION_CREDENTIALS="/secure/path/noisemap-service-account.json"
+export FIREBASE_PROJECT_ID="noisemap-a8609"
+node seed-zones.mjs
+```
+
+On Windows PowerShell, set `$env:GOOGLE_APPLICATION_CREDENTIALS="C:\secure\noisemap-service-account.json"` and `$env:FIREBASE_PROJECT_ID="noisemap-a8609"`, then run `node seed-zones.mjs`. Confirm the Firebase project ID before running. Use a service account only on a trusted machine; never place its private key in website JavaScript or GitHub. The Admin SDK bypasses Firestore client security rules, so only an authorised project administrator should run this script.
+
 ## Data integration
 The page reuses the existing Firebase web client bootstrap at `../js/firebase.js` and reads only documents with `region == "Pune"` from:
 - `locations`
