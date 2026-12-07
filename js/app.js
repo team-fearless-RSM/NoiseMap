@@ -874,14 +874,6 @@
         const latestRaw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
         meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatAlertTime(latest.timestamp || latest.createdAt) : "No timestamp");
         row.appendChild(meta);
-        if (canManageRecords) {
-          const calibrate = document.createElement("button");
-          calibrate.type = "button";
-          calibrate.className = "calibration-open-button";
-          calibrate.textContent = device.calibration ? "Edit calibration" : "Set 2-point calibration";
-          calibrate.addEventListener("click", () => openCalibrationDialog(device));
-          row.appendChild(calibrate);
-        }
         devicePanel.appendChild(row);
       });
     }
@@ -1333,12 +1325,7 @@
         reading.textContent = raw === null || raw === undefined ? "—" : String(raw);
         const unit = document.createElement("span");
         unit.className = "device-monitor-unit";
-        const calibration = device.calibration;
-        const estimatedDb = calibration && raw !== null && raw !== undefined
-          ? estimateDbFromCalibration(Number(raw), calibration) : null;
-        unit.textContent = estimatedDb === null
-          ? "RAW ADC · 0–1023"
-          : "RAW ADC · ~" + estimatedDb.toFixed(1) + " dB SPL estimate (unverified)";
+        unit.textContent = "RAW ADC · 0–1023";
         const locationText = document.createElement("p");
         locationText.className = "device-monitor-meta";
         locationText.textContent = "Location: " + (location ? location.name : "Not linked");
@@ -1371,7 +1358,6 @@
     if (noteEl) noteEl.textContent = devices.length
       ? "Online means an authenticated heartbeat reached the ingestion service within the last 2 minutes. A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
       : "No devices are registered yet. Add a device below to begin tracking its connection status.";
-    renderExposureEstimate();
   }
 
   function observationMatchesDevice(observation, device) {
@@ -1379,87 +1365,7 @@
       (observation.deviceId === device.id || observation.deviceId === device.deviceId));
   }
 
-  function estimateDbFromCalibration(rawAdc, calibration) {
-    if (!calibration || !Number.isFinite(rawAdc) || rawAdc <= 0) return null;
-    const a1 = Number(calibration.adc1), a2 = Number(calibration.adc2);
-    const d1 = Number(calibration.db1), d2 = Number(calibration.db2);
-    if (![a1, a2, d1, d2].every(Number.isFinite) || a1 <= 0 || a2 <= 0 ||
-        a1 === a2 || d1 === d2 || rawAdc < Math.min(a1, a2) || rawAdc > Math.max(a1, a2)) return null;
-    const slope = Number.isFinite(Number(calibration.slope))
-      ? Number(calibration.slope) : (d2 - d1) / (Math.log(a2) - Math.log(a1));
-    const offset = Number.isFinite(Number(calibration.offset))
-      ? Number(calibration.offset) : d1 - slope * Math.log(a1);
-    return slope * Math.log(rawAdc) + offset;
-  }
 
-  function openCalibrationDialog(device) {
-    const dialog = document.getElementById("calibrationDialog");
-    if (!dialog || !canManageRecords) return;
-    const calibration = device.calibration || {};
-    document.getElementById("calibrationDeviceDocId").value = device.id;
-    document.getElementById("calibrationDeviceLabel").textContent = device.deviceId || device.id;
-    document.getElementById("calibrationAdc1").value = calibration.adc1 ?? "";
-    document.getElementById("calibrationDb1").value = calibration.db1 ?? "";
-    document.getElementById("calibrationAdc2").value = calibration.adc2 ?? "";
-    document.getElementById("calibrationDb2").value = calibration.db2 ?? "";
-    document.getElementById("calibrationReference").value = calibration.referenceInstrument || "";
-    document.getElementById("calibrationStatus").textContent = "";
-    dialog.showModal();
-  }
-
-  function renderExposureEstimate() {
-    const host = document.getElementById("exposureEstimateList");
-    if (!host) return;
-    host.replaceChildren();
-    const calibrated = cachedDevices.filter(device => device.calibration);
-    if (!calibrated.length) {
-      const empty = document.createElement("p");
-      empty.className = "dashboard-empty-text";
-      empty.textContent = "No device has an experimental two-point calibration yet.";
-      host.appendChild(empty);
-      return;
-    }
-    const now = Date.now();
-    const start = now - 45 * 60 * 1000;
-    calibrated.forEach(device => {
-      const samples = cachedObservations.filter(item => {
-        if (item.isSimulated === true || !["arduino_uno_hc05", "esp8266_lm393"].includes(item.source) ||
-            !observationMatchesDevice(item, device)) return false;
-        const value = item.timestamp || item.createdAt;
-        const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
-        return !Number.isNaN(date.getTime()) && date.getTime() >= start && date.getTime() <= now;
-      }).map(item => {
-        const value = item.timestamp || item.createdAt;
-        const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value);
-        const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
-        return { time: date.getTime(), db: estimateDbFromCalibration(raw, device.calibration) };
-      }).filter(item => item.db !== null).sort((a,b) => a.time - b.time);
-      let coveredMs = 0, energySeconds = 0;
-      for (let i = 0; i < samples.length - 1; i++) {
-        const seconds = (samples[i + 1].time - samples[i].time) / 1000;
-        if (seconds <= 0 || seconds > 15) continue;
-        coveredMs += seconds * 1000;
-        energySeconds += Math.pow(10, samples[i].db / 10) * seconds;
-      }
-      const coverage = Math.min(100, coveredMs / (45 * 60 * 1000) * 100);
-      const enough = coverage >= 80 && energySeconds > 0;
-      const row = document.createElement("article");
-      row.className = "exposure-estimate-row";
-      const name = document.createElement("strong");
-      name.textContent = device.deviceId || "Unnamed device";
-      const result = document.createElement("span");
-      result.textContent = enough
-        ? "Estimated Leq: " + (10 * Math.log10(energySeconds / (coveredMs / 1000))).toFixed(1) + " dB SPL"
-        : "Insufficient continuous data · " + coverage.toFixed(0) + "% coverage";
-      const detail = document.createElement("small");
-      detail.textContent = samples.length + " calibrated physical samples · " + coverage.toFixed(0) +
-        "% coverage · reference: " + (device.calibration.referenceInstrument || "not recorded");
-      row.append(name, result, detail);
-      host.appendChild(row);
-    });
-  }
-
-  function populateHistoryLocationFilter(locations) {
     const select = document.getElementById("historyLocationFilter");
     if (!select) return;
     const selected = select.value || "all";
@@ -1664,52 +1570,6 @@
       }
     });
   }
-
-  const calibrationDialog = document.getElementById("calibrationDialog");
-  const calibrationForm = document.getElementById("calibrationForm");
-  const calibrationCancel = document.getElementById("calibrationCancel");
-  const calibrationClear = document.getElementById("calibrationClear");
-  if (calibrationCancel && calibrationDialog) calibrationCancel.addEventListener("click", () => calibrationDialog.close());
-  if (calibrationClear && calibrationDialog) calibrationClear.addEventListener("click", async () => {
-    if (!canManageRecords) return;
-    const id = document.getElementById("calibrationDeviceDocId").value;
-    const status = document.getElementById("calibrationStatus");
-    try {
-      await window.NoiseMap.setDeviceCalibration(id, window.firebase.firestore.FieldValue.delete());
-      calibrationDialog.close();
-      renderLocationDetailPages();
-    } catch (error) { status.textContent = error.message || "Could not clear calibration."; }
-  });
-  if (calibrationForm && calibrationDialog) calibrationForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!canManageRecords) return;
-    const read = id => Number(document.getElementById(id).value);
-    const calibration = {
-      method: "log_adc_two_point",
-      adc1: read("calibrationAdc1"), db1: read("calibrationDb1"),
-      adc2: read("calibrationAdc2"), db2: read("calibrationDb2"),
-      referenceInstrument: document.getElementById("calibrationReference").value.trim(),
-      calibratedAt: new Date().toISOString(),
-      calibratedBy: currentUser ? currentUser.uid : null,
-      unit: "experimental dB SPL estimate",
-      status: "unverified"
-    };
-    const status = document.getElementById("calibrationStatus");
-    if (![calibration.adc1, calibration.adc2].every(v => Number.isInteger(v) && v >= 1 && v <= 1023) ||
-        ![calibration.db1, calibration.db2].every(v => Number.isFinite(v) && v >= 0 && v <= 140) ||
-        calibration.adc1 === calibration.adc2 || calibration.db1 === calibration.db2 || !calibration.referenceInstrument) {
-      status.textContent = "Enter two different ADC points, two different reference dB SPL values, and the reference meter.";
-      return;
-    }
-    calibration.slope = (calibration.db2 - calibration.db1) / (Math.log(calibration.adc2) - Math.log(calibration.adc1));
-    calibration.offset = calibration.db1 - calibration.slope * Math.log(calibration.adc1);
-    try {
-      await window.NoiseMap.setDeviceCalibration(document.getElementById("calibrationDeviceDocId").value, calibration);
-      calibrationDialog.close();
-      renderLocationDetailPages();
-      renderDevices(cachedDevices);
-    } catch (error) { status.textContent = error.message || "Could not save calibration."; }
-  });
 
   const historyExportButton = document.getElementById("exportHistoryCsvBtn");
   if (historyExportButton) {
