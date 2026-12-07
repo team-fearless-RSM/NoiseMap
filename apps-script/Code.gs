@@ -44,6 +44,12 @@ const NM_MIN_NORMAL_READINGS = 48;
 const NM_HEARTBEAT_INTERVAL_SECONDS = 30;
 const NM_HEARTBEAT_TIMEOUT_SECONDS = 120;
 
+// Read limits for the five-minute alert monitor.
+// The 15-minute window covers the 10-minute quiet period plus a safety margin.
+const NM_ALERT_QUERY_LIMIT = 500;
+const NM_RECENT_OBSERVATION_LOOKBACK_MINUTES = 15;
+const NM_RECENT_OBSERVATION_QUERY_LIMIT = 2000;
+
 
 // ============================================================
 // 2. FIRESTORE HELPERS
@@ -340,6 +346,92 @@ function nmReadCollection(collectionName) {
   const result = JSON.parse(response.getContentText());
 
   return result.documents || [];
+}
+
+// ============================================================
+// 7A. TARGETED QUERIES FOR LIVE ALERT MONITORING
+// ============================================================
+
+// Run a Firestore structured query and return only document results.
+function nmRunFirestoreQuery(structuredQuery, label) {
+  const response = UrlFetchApp.fetch(
+    nmBaseUrl() + ":runQuery",
+    {
+      method: "post",
+      headers: nmHeaders(),
+      contentType: "application/json",
+      payload: JSON.stringify({
+        structuredQuery: structuredQuery
+      }),
+      muteHttpExceptions: true
+    }
+  );
+
+  if (response.getResponseCode() !== 200) {
+    throw new Error(
+      "Could not query " + label + ": " +
+      response.getContentText()
+    );
+  }
+
+  const results = JSON.parse(response.getContentText());
+
+  return results
+    .filter(function(item) {
+      return item && item.document;
+    })
+    .map(function(item) {
+      return item.document;
+    });
+}
+
+// Only open alerts are relevant to the monitor.
+// Hardware/simulation filtering is still performed in the application.
+function nmReadOpenAlertsForMonitoring() {
+  return nmRunFirestoreQuery(
+    {
+      from: [{ collectionId: "alerts" }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: "status" },
+          op: "EQUAL",
+          value: { stringValue: "open" }
+        }
+      },
+      limit: NM_ALERT_QUERY_LIMIT
+    },
+    "open alerts"
+  );
+}
+
+// Read only recent observations needed to evaluate a 10-minute quiet period.
+// Newest-first ordering ensures the query retains the freshest readings if
+// the safety limit is reached. nmCheckQuietPeriod sorts each device's readings.
+function nmReadRecentObservationsForMonitoring(now) {
+  const cutoff = new Date(
+    now - NM_RECENT_OBSERVATION_LOOKBACK_MINUTES * 60 * 1000
+  ).toISOString();
+
+  return nmRunFirestoreQuery(
+    {
+      from: [{ collectionId: "observations" }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: "timestamp" },
+          op: "GREATER_THAN_OR_EQUAL",
+          value: { timestampValue: cutoff }
+        }
+      },
+      orderBy: [
+        {
+          field: { fieldPath: "timestamp" },
+          direction: "DESCENDING"
+        }
+      ],
+      limit: NM_RECENT_OBSERVATION_QUERY_LIMIT
+    },
+    "recent observations"
+  );
 }
 
 
@@ -1365,52 +1457,66 @@ function pollNoiseMapAlerts() {
     const properties =
       PropertiesService.getScriptProperties();
 
-    const alerts = nmReadCollection("alerts");
-    const observations =
-      nmReadCollection("observations");
+    // Avoid scanning the full collections. Only fetch open alerts.
+    const allOpenAlerts = nmReadOpenAlertsForMonitoring();
+
+    const hardwareAlerts = allOpenAlerts.filter(function(alert) {
+      const fields = alert.fields || {};
+
+      return (
+        nmIsHardwareSource(nmGetString(fields, "source", "")) &&
+        (!fields.isSimulated ||
+          fields.isSimulated.booleanValue !== true) &&
+        nmGetString(fields, "status", "") === "open" &&
+        nmGetInteger(fields, "warningCount", 0) >= 3
+      );
+    });
+
+    Logger.log("Open alerts fetched: " + allOpenAlerts.length);
+    Logger.log("Eligible physical hardware alerts: " + hardwareAlerts.length);
+
+    if (allOpenAlerts.length >= NM_ALERT_QUERY_LIMIT) {
+      Logger.log(
+        "WARNING: Open-alert query reached its limit. " +
+        "Some older/unprocessed open alerts may need a separate review."
+      );
+    }
+
+    // No eligible physical alerts means no observation query is needed.
+    const now = Date.now();
+    const observations = hardwareAlerts.length
+      ? nmReadRecentObservationsForMonitoring(now)
+      : [];
+
+    Logger.log("Recent observations fetched for monitoring: " + observations.length);
+
+    if (observations.length >= NM_RECENT_OBSERVATION_QUERY_LIMIT) {
+      Logger.log(
+        "WARNING: Recent-observation query reached its safety limit. " +
+        "Quiet-period verification may need another run."
+      );
+    }
 
     let emails = 0;
     let resolved = 0;
 
-    alerts.forEach(function(alert) {
+    hardwareAlerts.forEach(function(alert) {
       const fields = alert.fields || {};
-
-      if (
-        !nmIsHardwareSource(nmGetString(fields, "source", "")) ||
-        (fields.isSimulated && fields.isSimulated.booleanValue === true) ||
-        nmGetString(fields, "status", "") !== "open" ||
-        Number(
-          fields.warningCount
-            ? fields.warningCount.integerValue
-            : 0
-        ) < 3
-      ) {
-        return;
-      }
-
-      const alertId =
-        alert.name.split("/").pop();
+      const alertId = alert.name.split("/").pop();
 
       try {
-        const sentKey =
-          "NM_EMAIL_SENT_" + alertId;
+        const sentKey = "NM_EMAIL_SENT_" + alertId;
 
-        if (
-          properties.getProperty(sentKey) !== "yes"
-        ) {
-          nmSendAlertEmail(
-            alertId,
-            fields,
-            properties
-          );
-
-          emails++;
+        if (properties.getProperty(sentKey) !== "yes") {
+          if (nmSendAlertEmail(alertId, fields, properties)) {
+            emails++;
+          }
         }
 
         const result = nmCheckQuietPeriod(
           fields,
           observations,
-          Date.now()
+          now
         );
 
         if (result.resolved) {
@@ -1450,7 +1556,6 @@ function pollNoiseMapAlerts() {
     lock.releaseLock();
   }
 }
-
 
 // ============================================================
 // 17. FIVE-MINUTE MONITORING TRIGGER
