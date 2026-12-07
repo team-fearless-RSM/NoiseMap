@@ -1366,6 +1366,7 @@
   }
 
 
+  function populateHistoryLocationFilter(locations) {
     const select = document.getElementById("historyLocationFilter");
     if (!select) return;
     const selected = select.value || "all";
