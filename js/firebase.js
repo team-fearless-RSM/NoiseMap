@@ -182,7 +182,7 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: auth.currentUser.uid
     }),
-    subscribeObservations: (onData, onError) => db.collection("observations").orderBy("timestamp", "desc").limit(300)
+    subscribeObservations: (onData, onError) => db.collection("observations").orderBy("timestamp", "desc").limit(100)
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
     deleteObservation: observationId => {
       if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
