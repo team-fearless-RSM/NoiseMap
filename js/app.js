@@ -327,7 +327,7 @@
     const matchesLocation = item => {
       if (selectedLocation === "all") return true;
       const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
-      return item.locationId === selectedLocation || (!item.locationId && device && device.locationId === selectedLocation);
+      return sameLocationId(item.locationId, selectedLocation) || (!item.locationId && device && sameLocationId(device.locationId, selectedLocation));
     };
     const inRange = cachedObservations.filter(isDisplayableObservation).filter(item => {
       const date = parseDate(item);
@@ -344,7 +344,7 @@
     setText("liveReadingCount", inRange.length);
     const reportingDevices = cachedDevices.filter(device =>
       getDeviceHeartbeatState(device, now).online &&
-      (selectedLocation === "all" || device.locationId === selectedLocation)
+      (selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation))
     );
     setText("liveReportingDevices", reportingDevices.length);
     const connection = document.getElementById("liveMonitorConnection");
@@ -689,7 +689,7 @@
       const records = cachedObservations.filter(isDisplayableObservation).filter(item => {
         const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
         const recordLocationId = item.locationId || (device && device.locationId);
-        return recordLocationId === location.id;
+        return sameLocationId(recordLocationId, location.id);
       }).sort((a, b) => timestampOf(b) - timestampOf(a));
       return records[0] || null;
     };
@@ -710,7 +710,7 @@
         const rawValue = record && (record.rawValue ?? record.rawAdc ?? record.raw_adc);
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
-        const roomDevices = location ? cachedDevices.filter(device => device.locationId === location.id) : [];
+        const roomDevices = location ? cachedDevices.filter(device => sameLocationId(device.locationId, location.id)) : [];
         const onlineCount = location ? (getLocationLiveState(location).active ? roomDevices.filter(device => getDeviceHeartbeatState(device).online).length : 0) : 0;
         const plannedCount = roomDevices.filter(device => getDeviceHeartbeatState(device).label === "Planned").length;
         const connectionState = !location || !roomDevices.length ? "no-sensor"
@@ -805,9 +805,9 @@
     rangeControls.append(rangeLabel,rangeSelect);
     section.appendChild(rangeControls);
 
-    const devices = cachedDevices.filter(device => device.locationId === location.id);
+    const devices = cachedDevices.filter(device => sameLocationId(device.locationId, location.id));
     const observations = cachedObservations.filter(isDisplayableObservation).filter(item => {
-      if (item.locationId) return item.locationId === location.id;
+      if (item.locationId) return sameLocationId(item.locationId, location.id);
       return devices.some(device => observationMatchesDevice(item, device));
     }).sort((a,b) => (locationReadingDate(b)?.getTime() || 0) - (locationReadingDate(a)?.getTime() || 0));
     const selectedRange = locationHistoryRanges[location.id] || "all";
@@ -1284,7 +1284,7 @@
   // A location is Active only when an assigned device has a fresh heartbeat
   // AND has produced a recent, valid physical sensor observation.
   function getLocationLiveState(location, now = Date.now()) {
-    const devices = cachedDevices.filter(device => device.locationId === location.id);
+    const devices = cachedDevices.filter(device => sameLocationId(device.locationId, location.id));
     if (!devices.length) return { active: false, label: "Offline", detail: "No active sensor data" };
 
     const activeDevice = devices.find(device => {
@@ -1292,7 +1292,7 @@
       return cachedObservations.some(observation => {
         if (!isDisplayableObservation(observation)) return false;
         const belongsToDevice = observationMatchesDevice(observation, device);
-        const belongsToLocation = observation.locationId === location.id;
+        const belongsToLocation = sameLocationId(observation.locationId, location.id);
         if (!belongsToDevice && !belongsToLocation) return false;
         const raw = Number(observation.rawValue ?? observation.rawAdc ?? observation.raw_adc);
         if (!Number.isFinite(raw) || raw < 0 || raw > 1023) return false;
@@ -1384,6 +1384,11 @@
     if (noteEl) noteEl.textContent = devices.length
       ? "Online means an authenticated heartbeat reached the ingestion service within the last 2 minutes. A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
       : "No devices are registered yet. Add a device below to begin tracking its connection status.";
+  }
+
+  function sameLocationId(first, second) {
+    return first !== undefined && first !== null && second !== undefined && second !== null &&
+      String(first).trim() === String(second).trim();
   }
 
   function observationMatchesDevice(observation, device) {
