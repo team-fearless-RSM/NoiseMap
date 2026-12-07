@@ -163,7 +163,7 @@ window.NoiseAudio = (() => {
     if (soundEnabled) {
       playChime(false).catch(error => {
         console.warn("NoiseMap audio alert could not play:", error);
-        setStatus("Incident detected, but browser audio could not play. Use Test Chime to enable audio.");
+        setStatus("Incident detected, but browser audio could not play. Enable browser audio and keep this page open.");
       });
     }
 
@@ -196,7 +196,6 @@ window.NoiseAudio = (() => {
     restoreTracker();
 
     const toggle = document.getElementById("audioAlertToggle");
-    const testButton = document.getElementById("testToneBtn");
     const thresholdInput = document.getElementById("thresholdAdcInput");
     const durationInput = document.getElementById("sustainedSecInput");
 
@@ -209,7 +208,7 @@ window.NoiseAudio = (() => {
           try {
             const ctx = getAudioContext();
             if (ctx.state === "suspended") await ctx.resume();
-            setStatus("Sound enabled. Waiting for sustained live Arduino Uno + HC-05 readings.");
+            setStatus("Sound enabled. Waiting for sustained authenticated physical sensor readings.");
           } catch (error) {
             soundEnabled = false;
             toggle.checked = false;
@@ -218,20 +217,6 @@ window.NoiseAudio = (() => {
           }
         } else {
           setStatus("Sound is off. Threshold incidents can still be recorded while this page is open.");
-        }
-      });
-    }
-
-    if (testButton) {
-      testButton.addEventListener("click", async () => {
-        testButton.disabled = true;
-        try {
-          await playChime(true);
-          setStatus("Test chime played. This was an audio test, not a noise incident.");
-        } catch (error) {
-          setStatus(error.message || "Could not play the test chime.");
-        } finally {
-          testButton.disabled = false;
         }
       });
     }
