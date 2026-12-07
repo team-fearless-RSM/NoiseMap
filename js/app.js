@@ -349,7 +349,7 @@
     setText("liveReportingDevices", reportingDevices.length);
     const connection = document.getElementById("liveMonitorConnection");
     if (connection && observationsConnectionReady) connection.textContent =
-      "Firestore live updates · " + cachedObservations.length + " saved observation(s) loaded";
+      "Firestore live updates · " + cachedObservations.filter(isDisplayableObservation).length + " physical sensor reading(s) loaded";
     const subtitle = document.getElementById("liveChartSubtitle");
     if (subtitle) subtitle.textContent = "Last " + rangeDays + (rangeDays === 1 ? " day" : " days") +
       " · " + inRange.length + " physical sensor reading(s)";
@@ -514,7 +514,7 @@
     setValue("dashboardRecentDevices", recentlyReporting);
     setValue("dashboardOpenAlerts", openAlerts.length);
     const setupNotice = document.getElementById("dashboardSetupNotice");
-    if (setupNotice) setupNotice.hidden = cachedLocations.length > 0 || cachedDevices.length > 0 || cachedObservations.length > 0;
+    if (setupNotice) setupNotice.hidden = cachedLocations.length > 0 || cachedDevices.length > 0 || cachedObservations.some(isDisplayableObservation);
 
     const readingsList = document.getElementById("dashboardLatestReadings");
     if (readingsList) {
@@ -967,7 +967,7 @@
         const row = document.createElement("div"); row.className = "location-history-row";
         const value = document.createElement("strong"); value.textContent = Number.isFinite(Number(alert.rawAdc)) ? alert.rawAdc + " ADC" : "Reading unavailable";
         const date = document.createElement("span"); date.textContent = formatAlertTime(alert.createdAt);
-        const state = document.createElement("small"); state.textContent = (alert.status || "open").toUpperCase() + " · " + Number(alert.warningCount || 0) + " warnings" + (alert.source === "manual_test" ? " · TEST ALERT" : "");
+        const state = document.createElement("small"); state.textContent = (alert.status || "open").toUpperCase() + " · " + Number(alert.warningCount || 0) + " warnings";
         row.append(value,date,state); alertPanel.appendChild(row);
       });
     }
