@@ -24,11 +24,12 @@ jobs:
 
       - name: Prepare static website
         run: |
-          mkdir -p _site/css _site/js _site/icons
+          mkdir -p _site/css _site/js _site/icons _site/pune
           cp index.html manifest.json service-worker.js _site/
           cp css/style.css _site/css/
           cp js/*.js _site/js/
           cp icons/noisemap.svg _site/icons/
+          cp pune/index.html _site/pune/index.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
