@@ -145,12 +145,12 @@
           <div><label for="liveMonitorLocation">Monitoring location</label><select id="liveMonitorLocation"><option value="all">All locations</option></select></div>
         </div>
         <div class="live-monitor-kpis">
-          <article class="stat-card"><div class="stat-top"><span>Latest saved reading</span><span class="stat-icon teal">●</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">No saved reading yet</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Saved readings in range</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveReadingCount">0</div><div class="stat-foot">Physical sensor readings</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Latest sensor reading</span><span class="stat-icon teal">●</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">No saved reading yet</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Sensor readings in range</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveReadingCount">0</div><div class="stat-foot">Physical sensor readings</div></article>
           <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 2 minutes</div></article>
         </div>
         <section class="panel live-monitor-chart-panel">
-          <div class="panel-heading"><div><h2>All saved readings</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
+          <div class="panel-heading"><div><h2>Sensor readings over time</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
           <div class="live-chart-wrap" id="liveChartWrap"><p class="dashboard-empty-text">Waiting for saved sensor observations.</p></div>
         </section>
 
@@ -159,7 +159,7 @@
           <div class="live-chart-wrap" id="liveLocationChartWrap"><p class="dashboard-empty-text">No location data available for comparison.</p></div>
         </section>
         <section class="panel live-monitor-table-panel">
-          <div class="panel-heading"><div><h2>Latest observations</h2><p>Most recent physical sensor records</p></div></div>
+          <div class="panel-heading"><div><h2>Latest sensor observations</h2><p>Most recent physical sensor records</p></div></div>
           <div id="liveRealReadings" class="live-monitor-records"><p class="dashboard-empty-text">No physical sensor observations recorded yet.</p></div>
         </section>
       </section>
@@ -203,7 +203,7 @@
           <div class="alert-settings-header">
             <div>
               <h2 id="audioMonitorTitle">Staffroom Audio Monitor</h2>
-              <p>Play a browser chime and save an incident when consecutive live sensor readings remain above the selected raw ADC threshold.</p>
+              <p>Play an alert tone and record an incident when consecutive live sensor readings remain above the selected raw ADC threshold.</p>
             </div>
             <div class="alert-controls">
               <label class="toggle-switch" for="audioAlertToggle">
@@ -249,10 +249,10 @@
           <p class="device-monitor-footnote" id="deviceMonitorNote">Waiting for registered devices and saved observations. Raw ADC values are not decibels.</p>
         </section>
         <form class="panel location-form record-form" id="deviceForm" hidden>
-          <div class="panel-heading"><div><h2>Register a device</h2><p>Register the planned Arduino-based sensor unit. Registration does not connect hardware or create live readings.</p></div></div>
+          <div class="panel-heading"><div><h2>Register a device</h2><p>Register a physical sensor unit at a monitoring location.</p></div></div>
           <label for="deviceId">Device name / ID</label><input id="deviceId" required maxlength="100" placeholder="e.g. NM-CLASS-01">
           <label for="deviceLocation">Classroom / location</label><select id="deviceLocation"><option value="">Select a location</option></select>
-          <label for="deviceHardware">Hardware</label><input id="deviceHardware" value="Arduino Uno + LM393 (4-pin) + HC-05" maxlength="150">
+          <label for="deviceHardware">Hardware</label><input id="deviceHardware" value="NodeMCU ESP8266 + LM393 (4-pin)" maxlength="150">
           <label for="deviceStatus">Connection status</label><select id="deviceStatus"><option value="planned" selected>Planned</option><option value="offline">Offline</option></select>
           <button class="location-submit" id="deviceSubmit" type="submit">Add device</button><p class="location-form-message" id="deviceFormMessage" role="status"></p>
         </form>
