@@ -117,6 +117,31 @@ If an alert fails, check **Apps Script → Executions** for the error. The alert
 - This is designed for a low-volume school prototype, not guaranteed unlimited or 24/7 production service. If quotas are exceeded, Apps Script or Firestore may reject writes until quotas reset or the project is moved to a paid plan.
 - The device secret is a shared credential. Keep it in Apps Script Script Properties and only in the relevant local client configuration: the bridge computer's environment variable for Uno/HC-05, or the Git-ignored `hardware/esp8266_secrets.h` for ESP8266. Never commit or share it. Rotate it in Apps Script and every configured client if it is exposed.
 
+## Rolling observation archive (Google Drive CSV)
+
+The optional archive module is in `apps-script/Archive.gs`. It is designed for the active Firebase project **`noisemap-a8609`** and keeps the newest 500 documents in the `observations` collection. Older timestamped observations are appended to monthly CSV files in a Google Drive folder named **NoiseMap Observation Archives**.
+
+### Install the archive module
+
+1. Open the existing NoiseMap Google Apps Script project.
+2. Add a new script file named `Archive.gs` and paste the complete contents of this repository's `apps-script/Archive.gs`.
+3. Update the Apps Script manifest (`appsscript.json)) to include the Drive OAuth scope shown in `apps-script/appsscript.json`. Keep the existing scopes and other manifest settings.
+4. Save the project. Run `installNoiseMapArchiveTrigger()` manually once and approve the requested Google Drive and Firestore permissions. This installs an hourly trigger.
+5. After the current Firestore quota resets, run `archiveNoiseMapObservations()` manually once to test it. Check the Apps Script execution log and the **NoiseMap Observation Archives** folder in Google Drive before relying on the scheduled trigger.
+
+### Safety and operating behaviour
+
+- The script uses a Firestore count aggregation first; it does not download the collection when there are 500 or fewer observations.
+- It processes at most 500 oldest observations per hourly run. This is a bounded batch to avoid long Apps Script executions.
+- Records are grouped into monthly CSV files. Each row includes the Firestore document ID, common observation fields, and the complete original Firestore `fields` JSON so additional sensor metadata is preserved.
+- Existing document IDs in a CSV are skipped on retries. The script reads the CSV back and verifies every document ID before issuing a Firestore atomic delete commit.
+- If the export, timestamp validation, or verification fails, the corresponding Firestore records are not deleted.
+- The script requires timestamped observation documents. If the collection contains records without a valid `timestamp`, it stops safely and logs the issue rather than deleting them.
+- The first run may take multiple hourly batches if the collection contains many more than 1,000 records. Until the backlog is processed, more than 500 records can remain in Firestore.
+- CSV archives in Google Drive are separate from Firestore and are not automatically included in the website's history view. Download the relevant monthly CSV when historical records are needed.
+- Archiving reduces active Firestore document count, but it does **not** reduce the daily read quota already consumed by website listeners. The aggregation and archive queries also use some Firestore reads.
+- Do not install the trigger until the script has the correct Google account permissions and the Firestore project is accessible. The archive module explicitly targets `noisemap-a8609`; verify this is the active project before enabling deletion.
+
 ## Browser Staffroom audio alerts
 
 An authorised team member must sign in, open Staffroom Alerts, enable the audio toggle with a user gesture, and keep that page open. The monitor only evaluates fresh, consecutive, online readings from source \`arduino_uno_hc05\`; simulated records are excluded. Browser audio cannot play when the page is closed or suspended.
