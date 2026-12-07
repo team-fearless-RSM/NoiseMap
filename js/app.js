@@ -447,7 +447,7 @@
         });
         locationWrap.appendChild(svg);
         const note=document.createElement("p"); note.className="live-chart-footnote";
-        note.textContent="Averages include saved test readings and device readings. They are descriptive raw ADC comparisons, not calibrated noise-level rankings.";
+        note.textContent="Averages use physical sensor readings. They are descriptive raw ADC comparisons, not calibrated noise-level rankings.";
         locationWrap.appendChild(note);
       }
     }
@@ -472,7 +472,6 @@
         meta.textContent=formatAlertTime(item.timestamp||item.createdAt)+" · "+(item.source||"source not specified");
         const value=document.createElement("b"); value.textContent=rawOf(item)+" ADC";
         main.append(title,meta); row.append(main,value);
-        if(isTest(item)){const tag=document.createElement("small");tag.className="dashboard-simulated-tag";tag.textContent="TEST";row.appendChild(tag);}
         rowsWrap.appendChild(row);
       });
     }
@@ -1004,7 +1003,6 @@
       cachedLocations = locations;
       populateHistoryLocationFilter(locations);
       updateAudioMonitorFromObservations(cachedObservations);
-      populateAlertLocations(locations);
       populateLiveMonitoringLocations(locations);
       renderLiveMonitoring();
       populateRecordLocationSelects(locations);
@@ -1057,20 +1055,6 @@
   }
 
 
-  function populateAlertLocations(locations) {
-    if (!alertLocationSelect) return;
-    const previous = alertLocationSelect.value;
-    alertLocationSelect.innerHTML = '<option value="">Select a classroom</option>';
-    locations.forEach(location => {
-      const option = document.createElement("option");
-      option.value = location.id;
-      option.textContent = location.name || "Unnamed classroom";
-      option.dataset.name = location.name || "Unnamed classroom";
-      alertLocationSelect.appendChild(option);
-    });
-    if (previous && locations.some(location => location.id === previous)) alertLocationSelect.value = previous;
-  }
-
   function formatAlertTime(value) {
     if (!value) return "Time pending";
     const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
@@ -1108,7 +1092,7 @@
       } else {
         detail.textContent = "Noise remained high after " + Number(alert.warningCount || 3) + " warnings · Raw sensor reading: " +
           (Number.isFinite(Number(alert.rawAdc)) ? alert.rawAdc + " ADC" : "not recorded") +
-          (alert.source === "manual_test" ? " · TEST ALERT" : "");
+          "";
       }
       card.append(top, detail);
       if (canEditAlerts) {
@@ -1177,8 +1161,8 @@
     setLoadingTimeout(alertStatusLine, "Loading staffroom alerts…", "Alerts are taking too long to load. Sign in with an authorised team account or check the connection.");
     if (alertUnsubscribe) alertUnsubscribe();
     alertUnsubscribe = window.NoiseMap.subscribeAlerts(alerts => {
-      cachedAlerts = alerts;
-      renderAlerts(alerts);
+      cachedAlerts = alerts.filter(alert => alert.source !== "manual_test");
+      renderAlerts(cachedAlerts);
       renderLocationDetailPages();
       renderDashboard();
       if (alertStatusLine) alertStatusLine.textContent = "Live dashboard · " + alerts.length + " alert record(s)";
