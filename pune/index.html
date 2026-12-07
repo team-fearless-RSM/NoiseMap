@@ -69,9 +69,9 @@
  }
  if(window.NoiseMap&&window.NoiseMap.configured&&window.NoiseMap.db){
   const db=window.NoiseMap.db;
-  db.collection("locations").onSnapshot(s=>{locations=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Location data unavailable";console.warn(e)});
-  db.collection("devices").onSnapshot(s=>{devices=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Device data unavailable";console.warn(e)});
-  db.collection("observations").limit(500).onSnapshot(s=>{observations=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Observation data unavailable";console.warn(e)});
+  db.collection("locations").where("region","==","Pune").onSnapshot(s=>{locations=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Location data unavailable";console.warn(e)});
+  db.collection("devices").where("region","==","Pune").onSnapshot(s=>{devices=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Device data unavailable";console.warn(e)});
+  db.collection("observations").where("region","==","Pune").limit(500).onSnapshot(s=>{observations=s.docs.map(d=>({id:d.id,...d.data()}));renderData()},e=>{$("data-state").textContent="Observation data unavailable";console.warn(e)});
  }else{$("data-state").textContent="Firebase configuration unavailable · showing planned zones";$("recent-observations").textContent="Regional map is in preview mode. Firebase could not be initialised, so live records are not displayed."}
  window.addEventListener("load",()=>setTimeout(()=>map.invalidateSize(),250));
 })();
