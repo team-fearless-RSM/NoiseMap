@@ -1273,7 +1273,7 @@
     if (device && String(device.connectionStatus || "").toLowerCase() === "planned") {
       return { online: false, label: "Planned", detail: "Device is registered but not activated yet" };
     }
-    const value = device && device.lastHeartbeatAt;
+    const value = device && (device.lastHeartbeatAt || device.lastSeen);
     if (!value) {
       return { online: false, label: "Offline", detail: "No heartbeat received yet" };
     }
