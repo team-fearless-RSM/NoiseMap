@@ -340,7 +340,7 @@
     const rawOf = item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
-    setText("liveLatestTime", latest ? formatAlertTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
+    setText("liveLatestTime", latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
     setText("liveReadingCount", inRange.length);
     const reportingDevices = cachedDevices.filter(device =>
       getDeviceHeartbeatState(device, now).online &&
@@ -392,7 +392,7 @@
         dot.setAttribute("fill","#0d887d");
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
         title.textContent = rawOf(ordered[index]) + " ADC · " +
-          formatAlertTime(ordered[index].timestamp || ordered[index].createdAt);
+          formatReadingTime(ordered[index].timestamp || ordered[index].createdAt);
         dot.appendChild(title); svg.appendChild(dot);
       });
       const maxLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
@@ -469,7 +469,7 @@
         const title=document.createElement("strong");
         title.textContent=(location?location.name:"Unassigned location")+" · "+(device?device.deviceId:"Unlinked device");
         const meta=document.createElement("span");
-        meta.textContent=formatAlertTime(item.timestamp||item.createdAt)+" · "+(item.source||"source not specified");
+        meta.textContent=formatReadingTime(item.timestamp||item.createdAt)+" · "+(item.source||"source not specified");
         const value=document.createElement("b"); value.textContent=rawOf(item)+" ADC";
         main.append(title,meta); row.append(main,value);
         rowsWrap.appendChild(row);
@@ -538,7 +538,7 @@
           const title = document.createElement("strong");
           title.textContent = location ? location.name : (device ? device.deviceId : "Unassigned reading");
           const meta = document.createElement("span");
-          meta.textContent = (device ? device.deviceId : "Device not linked") + " · " + formatAlertTime(observation.timestamp || observation.createdAt);
+          meta.textContent = (device ? device.deviceId : "Device not linked") + " · " + formatReadingTime(observation.timestamp || observation.createdAt);
           main.append(title, meta);
           const value = document.createElement("b");
           value.className = "dashboard-reading-value";
@@ -744,7 +744,7 @@
         if (record) {
           const time = document.createElement("small");
           time.className = "floorplan-room-time";
-          time.textContent = "Updated " + formatAlertTime(record.timestamp || record.createdAt);
+          time.textContent = "Updated " + formatReadingTime(record.timestamp || record.createdAt);
           card.appendChild(time);
         }
         grid.appendChild(card);
@@ -874,7 +874,7 @@
         row.append(name,status);
         const meta = document.createElement("small");
         const latestRaw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
-        meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatAlertTime(latest.timestamp || latest.createdAt) : "No timestamp");
+        meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No timestamp");
         row.appendChild(meta);
         devicePanel.appendChild(row);
       });
@@ -936,7 +936,7 @@
       historyObservations.slice(0,20).forEach(item => {
         const row = document.createElement("div"); row.className = "location-history-row";
         const value = document.createElement("strong"); value.textContent = String(item.rawValue ?? item.rawAdc ?? item.raw_adc ?? "—") + " ADC";
-        const date = document.createElement("span"); date.textContent = formatAlertTime(item.timestamp || item.createdAt);
+        const date = document.createElement("span"); date.textContent = formatReadingTime(item.timestamp || item.createdAt);
         const device = devices.find(entry => entry.id === item.deviceId);
         const deviceLabel = document.createElement("small"); deviceLabel.textContent = device ? device.deviceId : "Unlinked device";
         row.append(value,date,deviceLabel); tableWrap.appendChild(row);
@@ -1054,6 +1054,19 @@
     const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
     if (Number.isNaN(date.getTime())) return "Time unavailable";
     return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  }
+
+  function formatReadingTime(value) {
+    if (!value) return "Time pending";
+    const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+    if (Number.isNaN(date.getTime())) return "Time unavailable";
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).format(date);
   }
 
   function renderAlerts(alerts) {
@@ -1421,7 +1434,7 @@
       list.appendChild(recordCard(
         location ? location.name : "Observation record",
         "Raw reading: " + (raw === undefined ? "not recorded" : raw + " ADC") + " · Device: " + (device ? device.deviceId : (observation.deviceId || "Not linked")),
-        "Recorded: " + formatAlertTime(dateValue),
+        "Recorded: " + formatReadingTime(dateValue),
         "Observation", observation.id
       ));
     });
