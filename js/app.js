@@ -1467,7 +1467,7 @@
     renderLocationDetailPages();
     renderCampusFloorplan();
     renderDashboard();
-  }, 15000);
+  }, 10000);
 
   function connectDevices() {
     if (!window.NoiseMap || !window.NoiseMap.configured) return;
