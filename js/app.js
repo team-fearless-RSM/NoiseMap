@@ -360,115 +360,49 @@
       empty.textContent = "No physical sensor readings are available in this time range yet."
       chartWrap.appendChild(empty);
     } else {
-      // Plot the latest 100 physical readings across the full 10-bit ADC range.
-      // The ESP8266 ADC values are displayed without clipping or a narrow fixed scale.
-      const chartRecords = ordered.slice(-100);
-      const chartValues = chartRecords.map(rawOf);
-      const chartMin = 0, chartMax = 1023;
-      const chartTicks = [0, 256, 512, 768, 1023];
-      const width = 920, height = 350, left = 76, right = 18, top = 28, plotHeight = 250;
-      const bottom = top + plotHeight, plotWidth = width - left - right;
-      const xFor = i => left + (chartRecords.length <= 1 ? plotWidth / 2 : i * plotWidth / (chartRecords.length - 1));
-      const yFor = v => bottom - (v - chartMin) / (chartMax - chartMin) * plotHeight;
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Latest " + chartRecords.length + " physical sensor readings, time against raw ADC, full scale 0 to 1023");
-      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-
-      chartTicks.forEach(value => {
-        const y = yFor(value);
-        const grid = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        grid.setAttribute("x1", String(left)); grid.setAttribute("x2", String(width-right));
-        grid.setAttribute("y1", String(y)); grid.setAttribute("y2", String(y));
-        grid.setAttribute("stroke", "#7892a6"); grid.setAttribute("stroke-opacity", ".25");
-        grid.setAttribute("stroke-dasharray", "4 5"); svg.appendChild(grid);
-        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        label.setAttribute("x", String(left-13)); label.setAttribute("y", String(y+4));
-        label.setAttribute("text-anchor", "end"); label.setAttribute("class", "live-chart-axis-label");
-        label.textContent = String(value); svg.appendChild(label);
+      const values = ordered.map(rawOf);
+      const min = Math.min(...values), max = Math.max(...values), span = Math.max(1,max-min);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 760 250");
+      svg.setAttribute("role","img");
+      svg.setAttribute("aria-label","Raw ADC trend from physical sensor readings");
+      [0,1,2,3].forEach(i => {
+        const y = 25 + i*58;
+        const grid = document.createElementNS("http://www.w3.org/2000/svg","line");
+        grid.setAttribute("x1","48"); grid.setAttribute("x2","735");
+        grid.setAttribute("y1",String(y)); grid.setAttribute("y2",String(y));
+        grid.setAttribute("stroke","#e8eff1"); grid.setAttribute("stroke-dasharray","4 5");
+        svg.appendChild(grid);
       });
-      const axisTitle = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      axisTitle.setAttribute("x", "17"); axisTitle.setAttribute("y", String(top+plotHeight/2));
-      axisTitle.setAttribute("text-anchor", "middle");
-      axisTitle.setAttribute("transform", "rotate(-90 17 " + (top+plotHeight/2) + ")");
-      axisTitle.setAttribute("class", "live-chart-axis-title"); axisTitle.textContent = "Raw ADC";
-      svg.appendChild(axisTitle);
-
-      const points = chartValues.map((value,i) => ({x:xFor(i),y:yFor(value),value,item:chartRecords[i]}));
+      const points = values.map((value,index) => ({
+        x:48+index*(687/Math.max(1,values.length-1)),
+        y:205-((value-min)/span)*160
+      }));
       if (points.length > 1) {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-        line.setAttribute("points", points.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" "));
+        const line = document.createElementNS("http://www.w3.org/2000/svg","polyline");
+        line.setAttribute("points",points.map(p=>p.x.toFixed(1)+","+p.y.toFixed(1)).join(" "));
         line.setAttribute("fill","none"); line.setAttribute("stroke","#16a899");
-        line.setAttribute("stroke-width","2.5"); line.setAttribute("stroke-linecap","round");
+        line.setAttribute("stroke-width","3"); line.setAttribute("stroke-linecap","round");
         line.setAttribute("stroke-linejoin","round"); svg.appendChild(line);
       }
-      // Keep the ADC value and its own timestamp paired in a visible detail panel.
-      const pointDetail = document.createElement("div");
-      pointDetail.className = "live-chart-point-detail";
-      pointDetail.setAttribute("aria-live", "polite");
-      pointDetail.style.cssText = "margin:10px 0;padding:10px 14px;border:1px solid rgba(140,168,187,.28);border-radius:10px;background:rgba(22,40,58,.55);display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;";
-      const detailReading = document.createElement("strong");
-      const detailTime = document.createElement("span");
-      detailReading.textContent = "ADC: —";
-      detailTime.textContent = "Time: —";
-      pointDetail.append(detailReading, detailTime);
-
-      const showPointDetail = point => {
-        const timeValue = point.item.timestamp || point.item.createdAt;
-        detailReading.textContent = "ADC: " + point.value;
-        detailTime.textContent = "Time (IST): " + formatReadingTime(timeValue);
-      };
-
-      points.forEach(point => {
-        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      points.forEach((point,index) => {
+        const dot = document.createElementNS("http://www.w3.org/2000/svg","circle");
         dot.setAttribute("cx",String(point.x)); dot.setAttribute("cy",String(point.y));
-        dot.setAttribute("r",chartRecords.length>45?"2.8":"4");
-        dot.setAttribute("fill","#35f0d0");
-        dot.setAttribute("stroke","#071321"); dot.setAttribute("stroke-width","1");
-        dot.setAttribute("tabindex","0"); dot.setAttribute("role","button");
-        const timestamp = formatReadingTime(point.item.timestamp || point.item.createdAt);
-        const detail = point.value + " ADC · " + timestamp;
-        dot.setAttribute("aria-label",detail);
+        dot.setAttribute("r","3.5");
+        dot.setAttribute("fill","#0d887d");
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
-        title.textContent = detail; dot.appendChild(title); svg.appendChild(dot);
-        dot.addEventListener("mouseenter", () => showPointDetail(point));
-        dot.addEventListener("focus", () => showPointDetail(point));
-        dot.addEventListener("click", () => showPointDetail(point));
+        title.textContent = rawOf(ordered[index]) + " ADC · " +
+          formatReadingTime(ordered[index].timestamp || ordered[index].createdAt);
+        dot.appendChild(title); svg.appendChild(dot);
       });
-      // Numeric labels are shown beside every point when they can be read without overlap.
-      if (chartRecords.length <= 18) points.forEach(point => {
-        const label = document.createElementNS("http://www.w3.org/2000/svg","text");
-        label.setAttribute("x",String(point.x)); label.setAttribute("y",String(Math.max(top+10,point.y-9)));
-        label.setAttribute("text-anchor","middle"); label.setAttribute("class","live-chart-point-label");
-        label.textContent=String(point.value); svg.appendChild(label);
-      });
-
-      // Label the time axis with up to six evenly spaced timestamps; each point has its exact timestamp.
-      const labelCount = Math.min(6,chartRecords.length);
-      const tickIndexes = [...new Set(Array.from({length:labelCount},(_,i)=>
-        Math.round(i*(chartRecords.length-1)/Math.max(1,labelCount-1))))];
-      tickIndexes.forEach(index => {
-        const date = dashboardDate(chartRecords[index].timestamp || chartRecords[index].createdAt);
-        if (!date) return;
-        const x=xFor(index);
-        const tick=document.createElementNS("http://www.w3.org/2000/svg","line");
-        tick.setAttribute("x1",String(x)); tick.setAttribute("x2",String(x));
-        tick.setAttribute("y1",String(bottom)); tick.setAttribute("y2",String(bottom+5));
-        tick.setAttribute("stroke","#8ca8bb"); svg.appendChild(tick);
-        const label=document.createElementNS("http://www.w3.org/2000/svg","text");
-        label.setAttribute("x",String(x)); label.setAttribute("y",String(bottom+20));
-        label.setAttribute("text-anchor",index===0?"start":index===chartRecords.length-1?"end":"middle");
-        label.setAttribute("class","live-chart-time-label");
-        label.textContent=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(date);
-        svg.appendChild(label);
-      });
-      chartWrap.appendChild(svg);
-      showPointDetail(points[points.length - 1]);
-      chartWrap.appendChild(pointDetail);
-      const note=document.createElement("p"); note.className="live-chart-footnote";
-      note.textContent="Showing latest "+chartRecords.length+" of "+ordered.length+
-        " physical readings · Y-axis shows the full 0–1023 ADC range · hover, focus or tap a point for its exact ADC value and timestamp. Raw ADC is not calibrated dB/dB(A).";
+      const maxLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+      maxLabel.setAttribute("x","8"); maxLabel.setAttribute("y","30"); maxLabel.textContent=String(max);
+      const minLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
+      minLabel.setAttribute("x","8"); minLabel.setAttribute("y","208"); minLabel.textContent=String(min);
+      svg.append(maxLabel,minLabel); chartWrap.appendChild(svg);
+      const note = document.createElement("p"); note.className="live-chart-footnote";
+      note.textContent = ordered.length + " physical sensor readings · " + min + "–" + max +
+        " ADC · raw ADC is not calibrated dB/dB(A).";
       chartWrap.appendChild(note);
     }
 
