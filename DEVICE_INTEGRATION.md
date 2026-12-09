@@ -14,8 +14,8 @@ The Apps Script receiver uses the existing private `NM_DEVICE_SECRET` Script Pro
 - Location document ID: `420`
 - Source: `esp8266_lm393`
 - Observation interval: 10 seconds
-- Heartbeat interval: 30 seconds
-- Heartbeat timeout on dashboard: 120 seconds
+- Heartbeat interval: 10 seconds
+- Heartbeat timeout on dashboard: 30 seconds (three missed heartbeat intervals)
 
 The device must already be registered in Firestore and assigned to location `420`. The location must exist and have `status: active`. Run `activateNoiseMapEsp8266Device()` in the existing Apps Script project only after confirming those records.
 
@@ -53,7 +53,7 @@ Observation:
 }
 ```
 
-The receiver validates the device secret, registered device, location assignment and raw ADC range. It writes observations with `deviceId`, `locationId`, `rawValue`, `timestamp`, `createdAt`, `source` and `isSimulated: false`. A heartbeat updates `lastHeartbeatAt`; the dashboard treats a heartbeat within 120 seconds as online when the device is active.
+The receiver validates the device secret, registered device, location assignment and raw ADC range. It writes observations with `deviceId`, `locationId`, `rawValue`, `timestamp`, `createdAt`, `source` and `isSimulated: false`. A heartbeat updates `lastHeartbeatAt`; the dashboard treats a heartbeat within 30 seconds as online when the device is active.
 
 ## Firestore access
 
