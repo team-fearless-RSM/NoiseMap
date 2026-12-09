@@ -6,7 +6,15 @@
   <meta name="theme-color" content="#102a43">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/noisemap.svg" type="image/svg+xml">
-  <meta name="description" content="NoiseMap — a community noise observation and action-tracking dashboard by Team Fearless.">
+  <meta name="description" content="NoiseMap by Team Fearless: community sound-activity observations, live IoT sensor monitoring, location-wise trends and public action tracking.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NoiseMap | Community Noise Monitoring & Action Tracking">
+  <meta property="og:description" content="Observe sound activity through physical IoT sensors, explore location-wise trends and follow community concerns through an action tracker.">
+  <meta property="og:url" content="https://team-fearless-rsm.github.io/NoiseMap/">
+  <meta property="og:image" content="https://team-fearless-rsm.github.io/NoiseMap/icons/noisemap.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="NoiseMap | Team Fearless">
+  <meta name="twitter:description" content="Community sound-activity observations and action tracking by Team Fearless.">
   <title>NoiseMap | Team Fearless</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -133,8 +141,8 @@
       <section class="page-content secondary-page" id="live-monitoring">
         <div class="eyebrow">NOISEMAP · MONITORING</div>
         <div class="live-monitor-heading">
-          <div><h1>Live Monitoring</h1><p class="intro">Track saved sensor observations as they arrive in Firestore.</p></div>
-          <span class="live-monitor-connection" id="liveMonitorConnection">Connecting to Firestore…</span>
+          <div><h1>Live Monitoring</h1><p class="intro">Track physical sensor observations and device heartbeat freshness in real time.</p></div>
+          <span class="live-monitor-connection is-waiting" id="liveMonitorConnection" role="status" aria-live="polite">Connecting to Firestore…</span>
         </div>
         <p class="live-monitor-disclaimer">This view displays observations received from registered physical sensors. Values are raw ADC (0–1023), not calibrated dB or dB(A).</p>
         <div class="live-monitor-controls panel">
@@ -144,7 +152,8 @@
         <div class="live-monitor-kpis">
           <article class="stat-card"><div class="stat-top"><span>Latest sensor reading</span><span class="stat-icon teal">●</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">No saved reading yet</div></article>
           <article class="stat-card"><div class="stat-top"><span>Sensor readings in range</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveReadingCount">0</div><div class="stat-foot">Physical sensor readings</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 2 minutes</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 30 seconds</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Latest heartbeat</span><span class="stat-icon teal">↻</span></div><div class="stat-value live-heartbeat-value" id="liveHeartbeatAge">—</div><div class="stat-foot" id="liveHeartbeatTime">Waiting for device heartbeat</div></article>
         </div>
         <section class="panel live-monitor-chart-panel">
           <div class="panel-heading"><div><h2>Sensor readings over time</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
