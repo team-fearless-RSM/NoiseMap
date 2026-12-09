@@ -360,22 +360,23 @@
       empty.textContent = "No physical sensor readings are available in this time range yet."
       chartWrap.appendChild(empty);
     } else {
-      // Plot the latest 100 physical readings on a fixed 50–100 ADC viewing scale.
-      // Out-of-range readings remain available with their true values in each point tooltip.
+      // Plot the latest 100 physical readings across the full 10-bit ADC range.
+      // The ESP8266 ADC values are displayed without clipping or a narrow fixed scale.
       const chartRecords = ordered.slice(-100);
       const chartValues = chartRecords.map(rawOf);
-      const chartMin = 50, chartMax = 100;
+      const chartMin = 0, chartMax = 1023;
+      const chartTicks = [0, 256, 512, 768, 1023];
       const width = 920, height = 350, left = 76, right = 18, top = 28, plotHeight = 250;
       const bottom = top + plotHeight, plotWidth = width - left - right;
       const xFor = i => left + (chartRecords.length <= 1 ? plotWidth / 2 : i * plotWidth / (chartRecords.length - 1));
-      const yFor = v => bottom - (Math.max(chartMin, Math.min(chartMax, v)) - chartMin) / (chartMax - chartMin) * plotHeight;
+      const yFor = v => bottom - (v - chartMin) / (chartMax - chartMin) * plotHeight;
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("viewBox", "0 0 " + width + " " + height);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Latest " + chartRecords.length + " physical sensor readings, time against raw ADC, scale 50 to 100");
+      svg.setAttribute("aria-label", "Latest " + chartRecords.length + " physical sensor readings, time against raw ADC, full scale 0 to 1023");
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
 
-      [50,60,70,80,90,100].forEach(value => {
+      chartTicks.forEach(value => {
         const y = yFor(value);
         const grid = document.createElementNS("http://www.w3.org/2000/svg", "line");
         grid.setAttribute("x1", String(left)); grid.setAttribute("x2", String(width-right));
@@ -423,12 +424,11 @@
         const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         dot.setAttribute("cx",String(point.x)); dot.setAttribute("cy",String(point.y));
         dot.setAttribute("r",chartRecords.length>45?"2.8":"4");
-        dot.setAttribute("fill",point.value<chartMin||point.value>chartMax?"#ffb85b":"#35f0d0");
+        dot.setAttribute("fill","#35f0d0");
         dot.setAttribute("stroke","#071321"); dot.setAttribute("stroke-width","1");
         dot.setAttribute("tabindex","0"); dot.setAttribute("role","button");
         const timestamp = formatReadingTime(point.item.timestamp || point.item.createdAt);
-        const detail = point.value + " ADC · " + timestamp +
-          (point.value<chartMin||point.value>chartMax ? " · outside displayed 50–100 range" : "");
+        const detail = point.value + " ADC · " + timestamp;
         dot.setAttribute("aria-label",detail);
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
         title.textContent = detail; dot.appendChild(title); svg.appendChild(dot);
@@ -466,12 +466,9 @@
       chartWrap.appendChild(svg);
       showPointDetail(points[points.length - 1]);
       chartWrap.appendChild(pointDetail);
-      const outside=chartValues.filter(v=>v<chartMin||v>chartMax).length;
       const note=document.createElement("p"); note.className="live-chart-footnote";
       note.textContent="Showing latest "+chartRecords.length+" of "+ordered.length+
-        " physical readings · Y-axis fixed at 50–100 ADC · hover, focus or tap a point for its exact ADC value and timestamp."+
-        (outside?" "+outside+" reading(s) are outside this display range; actual values are preserved in point details.":"")+
-        " Raw ADC is not calibrated dB/dB(A).";
+        " physical readings · Y-axis shows the full 0–1023 ADC range · hover, focus or tap a point for its exact ADC value and timestamp. Raw ADC is not calibrated dB/dB(A).";
       chartWrap.appendChild(note);
     }
 
