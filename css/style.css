@@ -1358,3 +1358,5 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 .live-monitor-connection.is-waiting{color:#667984;background:#edf2f4}
 .live-heartbeat-value{font-size:clamp(17px,1.6vw,24px);letter-spacing:-.5px;overflow-wrap:anywhere}
 @media(max-width:700px){.live-heartbeat-value{font-size:18px}}
+
+.noscript-note{margin:14px 24px;padding:12px 15px;border:1px solid #ead7ae;border-radius:8px;background:#fff8eb;color:#805b20;font-size:12px;line-height:1.5}
