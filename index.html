@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=heartbeat-monitor-v2">
+  <link rel="stylesheet" href="css/style.css?v=heartbeat-10s-v3">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -113,14 +113,14 @@
         <section class="dashboard-summary stats-grid" aria-label="Noise monitoring summary">
           <article class="stat-card"><div class="stat-top"><span>Active locations</span><span class="stat-icon teal">⌖</span></div><div class="stat-value" id="dashboardActiveLocations">0</div><div class="stat-foot">Locations marked active</div></article>
           <article class="stat-card"><div class="stat-top"><span>Registered sensors</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="dashboardDeviceTotal">0</div><div class="stat-foot">Devices registered in NoiseMap</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Online sensors</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="dashboardRecentDevices">0</div><div class="stat-foot">Heartbeat received within the last 2 minutes</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Online sensors</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="dashboardRecentDevices">0</div><div class="stat-foot">Heartbeat received within the last 30 seconds</div></article>
           <article class="stat-card" data-team-only="true" hidden><div class="stat-top"><span>Open alerts</span><span class="stat-icon amber">!</span></div><div class="stat-value" id="dashboardOpenAlerts">0</div><div class="stat-foot">Alerts needing follow-up</div></article>
         </section>
         <div class="dashboard-setup-notice" id="dashboardSetupNotice" role="status" hidden>
           <strong>No monitoring records are available yet.</strong>
           <p>If you expected locations or readings here, check the Firestore connection and public read permissions. Otherwise, an authorised team member can register a monitoring location and device to begin populating the dashboard.</p>
         </div>
-        <p class="dashboard-data-note">Online status requires an authenticated device heartbeat within the last 2 minutes. A stale or missing heartbeat is Offline. Raw ADC values are not calibrated dB or dB(A).</p>
+        <p class="dashboard-data-note">Online status requires an authenticated device heartbeat within the last 30 seconds. A stale or missing heartbeat is Offline. Raw ADC values are not calibrated dB or dB(A).</p>
         <section class="content-grid dashboard-content-grid">
           <div class="panel">
             <div class="panel-heading"><div><h2>Latest sensor readings</h2><p>Most recent observations recorded by registered devices</p></div><a class="text-link" href="#history">View history →</a></div>
@@ -245,7 +245,7 @@
         <div class="eyebrow">WORKSPACE</div><h1>Devices</h1>
         <p class="intro">View registered sensor units. Authorised Team Fearless members can add and delete device records.</p>
         <section class="device-monitoring" aria-label="Device monitoring overview">
-          <div class="device-monitoring-heading"><div><h2>Device monitoring</h2><p>Online means an authenticated server heartbeat was received within the last 2 minutes. Last reading time is shown separately.</p></div><span class="device-monitoring-tag">SENSOR NETWORK</span></div>
+          <div class="device-monitoring-heading"><div><h2>Device monitoring</h2><p>Online means an authenticated server heartbeat was received within the last 30 seconds. Last reading time is shown separately.</p></div><span class="device-monitoring-tag">SENSOR NETWORK</span></div>
           <div class="device-monitoring-stats">
             <article class="device-monitor-stat"><span>Registered devices</span><strong id="deviceTotal">0</strong></article>
             <article class="device-monitor-stat"><span>Online devices</span><strong id="deviceRecent">0</strong></article>
@@ -343,6 +343,6 @@
   <script src="js/firebase.js"></script>
   <script src="js/audio-alerts.js"></script>
   <script src="js/export-csv.js"></script>
-  <script src="js/app.js?v=heartbeat-monitor-v2"></script>
+  <script src="js/app.js?v=heartbeat-10s-v3"></script>
   </body>
 </html>
