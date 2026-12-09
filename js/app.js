@@ -363,7 +363,7 @@
       const values = ordered.map(rawOf);
       const min = Math.min(...values), max = Math.max(...values), span = Math.max(1,max-min);
       const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
-      svg.setAttribute("viewBox","0 0 760 250");
+      svg.setAttribute("viewBox","0 0 760 245");
       svg.setAttribute("role","img");
       svg.setAttribute("aria-label","Raw ADC trend from physical sensor readings");
       [0,1,2,3].forEach(i => {
@@ -394,6 +394,35 @@
         title.textContent = rawOf(ordered[index]) + " ADC · " +
           formatReadingTime(ordered[index].timestamp || ordered[index].createdAt);
         dot.appendChild(title); svg.appendChild(dot);
+      });
+      // Add readable timestamp labels along the X-axis without changing the auto-scaled Y-axis.
+      const xAxis = document.createElementNS("http://www.w3.org/2000/svg","line");
+      xAxis.setAttribute("x1","48"); xAxis.setAttribute("x2","735");
+      xAxis.setAttribute("y1","205"); xAxis.setAttribute("y2","205");
+      xAxis.setAttribute("stroke","#9aaeb8"); xAxis.setAttribute("stroke-opacity",".65");
+      svg.appendChild(xAxis);
+
+      const timeLabelCount = Math.min(6, ordered.length);
+      const timeIndexes = [...new Set(Array.from({length:timeLabelCount},(_,i) =>
+        Math.round(i * (ordered.length - 1) / Math.max(1,timeLabelCount - 1))))];
+      timeIndexes.forEach(index => {
+        const date = dashboardDate(ordered[index].timestamp || ordered[index].createdAt);
+        if (!date) return;
+        const x = points[index].x;
+        const tick = document.createElementNS("http://www.w3.org/2000/svg","line");
+        tick.setAttribute("x1",String(x)); tick.setAttribute("x2",String(x));
+        tick.setAttribute("y1","205"); tick.setAttribute("y2","210");
+        tick.setAttribute("stroke","#9aaeb8"); svg.appendChild(tick);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg","text");
+        label.setAttribute("x",String(x)); label.setAttribute("y","228");
+        label.setAttribute("text-anchor",index===0?"start":index===ordered.length-1?"end":"middle");
+        label.setAttribute("fill","#7892a6"); label.setAttribute("font-size","11");
+        label.textContent = new Intl.DateTimeFormat("en-IN", {
+          timeZone:"Asia/Kolkata", day:"2-digit", month:"short",
+          hour:"2-digit", minute:"2-digit", hour12:false
+        }).format(date);
+        svg.appendChild(label);
       });
       const maxLabel = document.createElementNS("http://www.w3.org/2000/svg","text");
       maxLabel.setAttribute("x","8"); maxLabel.setAttribute("y","30"); maxLabel.textContent=String(max);
