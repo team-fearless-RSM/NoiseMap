@@ -329,13 +329,16 @@
       const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
       return sameLocationId(item.locationId, selectedLocation) || (!item.locationId && device && sameLocationId(device.locationId, selectedLocation));
     };
-    const inRange = cachedObservations.filter(isDisplayableObservation).filter(item => {
+    // Keep the live dashboard focused on a readable window of the latest 30 real readings.
+    // Older observations remain stored in Firestore; this only limits the dashboard display.
+    const allInRange = cachedObservations.filter(isDisplayableObservation).filter(item => {
       const date = parseDate(item);
       const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
       return date && date.getTime() >= cutoff && date.getTime() <= now &&
         Number.isFinite(raw) && raw >= 0 && raw <= 1023 && matchesLocation(item);
-    });
-    const ordered = [...inRange].sort((a,b) => parseDate(a) - parseDate(b));
+    }).sort((a,b) => parseDate(a) - parseDate(b));
+    const inRange = allInRange.slice(-30);
+    const ordered = [...inRange];
     const latest = ordered[ordered.length - 1] || null;
     const rawOf = item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
@@ -349,7 +352,7 @@
     setText("liveReportingDevices", reportingDevices.length);
     const connection = document.getElementById("liveMonitorConnection");
     if (connection && observationsConnectionReady) connection.textContent =
-      "Firestore live updates · " + cachedObservations.filter(isDisplayableObservation).length + " physical sensor reading(s) loaded";
+      "Firestore live updates · showing latest " + inRange.length + " of " + allInRange.length + " physical sensor reading(s)";
     const subtitle = document.getElementById("liveChartSubtitle");
     if (subtitle) subtitle.textContent = "Last " + rangeDays + (rangeDays === 1 ? " day" : " days") +
       " · " + inRange.length + " physical sensor reading(s)";
