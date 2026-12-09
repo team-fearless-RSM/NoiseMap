@@ -402,19 +402,39 @@
         line.setAttribute("stroke-width","2.5"); line.setAttribute("stroke-linecap","round");
         line.setAttribute("stroke-linejoin","round"); svg.appendChild(line);
       }
+      // Keep the ADC value and its own timestamp paired in a visible detail panel.
+      const pointDetail = document.createElement("div");
+      pointDetail.className = "live-chart-point-detail";
+      pointDetail.setAttribute("aria-live", "polite");
+      pointDetail.style.cssText = "margin:10px 0;padding:10px 14px;border:1px solid rgba(140,168,187,.28);border-radius:10px;background:rgba(22,40,58,.55);display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;";
+      const detailReading = document.createElement("strong");
+      const detailTime = document.createElement("span");
+      detailReading.textContent = "ADC: —";
+      detailTime.textContent = "Time: —";
+      pointDetail.append(detailReading, detailTime);
+
+      const showPointDetail = point => {
+        const timeValue = point.item.timestamp || point.item.createdAt;
+        detailReading.textContent = "ADC: " + point.value;
+        detailTime.textContent = "Time (IST): " + formatReadingTime(timeValue);
+      };
+
       points.forEach(point => {
         const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         dot.setAttribute("cx",String(point.x)); dot.setAttribute("cy",String(point.y));
         dot.setAttribute("r",chartRecords.length>45?"2.8":"4");
         dot.setAttribute("fill",point.value<chartMin||point.value>chartMax?"#ffb85b":"#35f0d0");
         dot.setAttribute("stroke","#071321"); dot.setAttribute("stroke-width","1");
-        dot.setAttribute("tabindex","0"); dot.setAttribute("role","img");
+        dot.setAttribute("tabindex","0"); dot.setAttribute("role","button");
         const timestamp = formatReadingTime(point.item.timestamp || point.item.createdAt);
         const detail = point.value + " ADC · " + timestamp +
           (point.value<chartMin||point.value>chartMax ? " · outside displayed 50–100 range" : "");
         dot.setAttribute("aria-label",detail);
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
         title.textContent = detail; dot.appendChild(title); svg.appendChild(dot);
+        dot.addEventListener("mouseenter", () => showPointDetail(point));
+        dot.addEventListener("focus", () => showPointDetail(point));
+        dot.addEventListener("click", () => showPointDetail(point));
       });
       // Numeric labels are shown beside every point when they can be read without overlap.
       if (chartRecords.length <= 18) points.forEach(point => {
@@ -444,6 +464,8 @@
         svg.appendChild(label);
       });
       chartWrap.appendChild(svg);
+      showPointDetail(points[points.length - 1]);
+      chartWrap.appendChild(pointDetail);
       const outside=chartValues.filter(v=>v<chartMin||v>chartMax).length;
       const note=document.createElement("p"); note.className="live-chart-footnote";
       note.textContent="Showing latest "+chartRecords.length+" of "+ordered.length+
