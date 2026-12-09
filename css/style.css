@@ -1350,3 +1350,11 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 .simulation-status-pill.low{background:#e5f6f1;color:#168477}.simulation-status-pill.elevated{background:#fff2d9;color:#a66e13}.simulation-status-pill.high{background:#ffe6e6;color:#c54e4e}
 @media(max-width:900px){.simulation-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.simulation-lower-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.simulation-heading{align-items:flex-start;flex-direction:column}.simulation-room-grid{grid-template-columns:1fr}.simulation-controls{width:100%}.simulation-controls button{flex:1}.simulation-kpis{gap:9px}.simulation-kpis .stat-card{padding:13px}}
+
+
+/* Live sensor heartbeat freshness */
+.live-monitor-connection.is-online{color:#087a68;background:#e5f7f1}
+.live-monitor-connection.is-offline{color:#9a6425;background:#fff4df}
+.live-monitor-connection.is-waiting{color:#667984;background:#edf2f4}
+.live-heartbeat-value{font-size:clamp(17px,1.6vw,24px);letter-spacing:-.5px;overflow-wrap:anywhere}
+@media(max-width:700px){.live-heartbeat-value{font-size:18px}}
