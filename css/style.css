@@ -1360,3 +1360,88 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 @media(max-width:700px){.live-heartbeat-value{font-size:18px}}
 
 .noscript-note{margin:14px 24px;padding:12px 15px;border:1px solid #ead7ae;border-radius:8px;background:#fff8eb;color:#805b20;font-size:12px;line-height:1.5}
+
+
+/* NOISEMAP MOTION PASS — calm, responsive interface animations */
+@keyframes nmFadeUp {
+  from { opacity:0; transform:translate3d(0,16px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes nmSoftGlow {
+  0%,100% { box-shadow:0 0 0 0 rgba(58,224,205,0); }
+  50% { box-shadow:0 0 0 7px rgba(58,224,205,.09); }
+}
+@keyframes nmHeartbeat {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:.55; transform:scale(.82); }
+}
+@keyframes nmLineSweep {
+  from { stroke-dashoffset:900; }
+  to { stroke-dashoffset:0; }
+}
+/* Page content enters cleanly when a section is opened. */
+.page-content:target,
+#overview.page-content {
+  animation:nmFadeUp .48s cubic-bezier(.2,.75,.25,1) both;
+}
+.page-content:target .welcome-row,
+#overview.page-content .welcome-row {
+  animation:nmFadeUp .55s .04s both;
+}
+.page-content:target .stat-card,
+#overview.page-content .stat-card {
+  animation:nmFadeUp .52s cubic-bezier(.2,.75,.25,1) both;
+}
+.page-content:target .stat-card:nth-child(2),
+#overview.page-content .stat-card:nth-child(2) { animation-delay:.07s; }
+.page-content:target .stat-card:nth-child(3),
+#overview.page-content .stat-card:nth-child(3) { animation-delay:.14s; }
+.page-content:target .stat-card:nth-child(4),
+#overview.page-content .stat-card:nth-child(4) { animation-delay:.21s; }
+.page-content:target .panel,
+#overview.page-content .panel {
+  animation:nmFadeUp .58s .12s both;
+}
+.stat-card,.panel,.device-monitor-card,.firestore-location-card,.future-use-case-card {
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;
+}
+.stat-card:hover,.panel:hover,.device-monitor-card:hover,.firestore-location-card:hover,.future-use-case-card:hover {
+  transform:translateY(-3px);
+  border-color:rgba(71,220,207,.34);
+  box-shadow:0 16px 38px rgba(0,0,0,.20),0 0 20px rgba(40,207,197,.07);
+}
+.nav-link { position:relative; overflow:hidden; }
+.nav-link:after {
+  content:""; position:absolute; left:0; top:50%; width:3px; height:0;
+  border-radius:0 4px 4px 0; background:#55ead7; transition:height .22s ease,top .22s ease;
+}
+.nav-link.active:after { top:18%; height:64%; }
+.brand-mark { animation:nmSoftGlow 3.8s ease-in-out infinite; }
+.status-dot { animation:nmHeartbeat 2s ease-in-out infinite; }
+.live-monitor-connection.is-online:before {
+  content:""; display:inline-block; width:7px; height:7px; margin-right:7px;
+  border-radius:50%; background:currentColor; animation:nmHeartbeat 1.6s ease-in-out infinite;
+}
+.floorplan-room.is-green:before,.floorplan-room.is-amber:before,.floorplan-room.is-red:before {
+  transition:background .25s ease,box-shadow .25s ease;
+}
+.floorplan-room.is-green:hover:before { box-shadow:0 0 12px #38dc9a; }
+.floorplan-room.is-amber:hover:before { box-shadow:0 0 12px #ffc15c; }
+.floorplan-room.is-red:hover:before { box-shadow:0 0 12px #ff6f79; }
+.simulation-meter span { transition:width .45s cubic-bezier(.2,.75,.25,1); }
+.export-csv-button,.team-login-button,.auth-submit,.calibration-open-button {
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.export-csv-button:hover,.team-login-button:hover,.auth-submit:hover,.calibration-open-button:hover {
+  transform:translateY(-2px); filter:brightness(1.08); box-shadow:0 8px 20px rgba(18,185,169,.18);
+}
+.export-csv-button:active,.team-login-button:active,.auth-submit:active { transform:translateY(0) scale(.98); }
+@media(prefers-reduced-motion:reduce) {
+  .page-content:target,.page-content:target *,.brand-mark,.status-dot,
+  .live-monitor-connection.is-online:before {
+    animation:none!important;
+  }
+  .stat-card:hover,.panel:hover,.device-monitor-card:hover,.firestore-location-card:hover,
+  .future-use-case-card:hover,.export-csv-button:hover,.team-login-button:hover,
+  .auth-submit:hover,.calibration-open-button:hover { transform:none!important; }
+}
