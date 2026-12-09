@@ -41,7 +41,8 @@
   let actionUnsubscribe = null;
   let cachedAlerts = [];
   let locationUnsubscribe = null;
-  const NM_HEARTBEAT_TIMEOUT_MS = 120000;
+  // Heartbeats are sent every 10 seconds; allow 3 missed intervals before marking a node offline.
+  const NM_HEARTBEAT_TIMEOUT_MS = 30000;
   let observationsConnectionReady = false;
 
   const audioMonitorStatus = document.getElementById("audioMonitorStatus");
@@ -345,14 +346,35 @@
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
     setText("liveLatestTime", latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
     setText("liveReadingCount", inRange.length);
-    const reportingDevices = cachedDevices.filter(device =>
-      getDeviceHeartbeatState(device, now).online &&
-      (selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation))
+    const relevantDevices = cachedDevices.filter(device =>
+      selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation)
     );
+    const reportingDevices = relevantDevices.filter(device => getDeviceHeartbeatState(device, now).online);
     setText("liveReportingDevices", reportingDevices.length);
+    const heartbeatRecords = relevantDevices.map(device => {
+      const value = device.lastHeartbeatAt || device.lastSeen;
+      const date = dashboardDate(value);
+      return date && date.getTime() <= now ? { value, date } : null;
+    }).filter(Boolean).sort((a,b) => b.date.getTime() - a.date.getTime());
+    const latestHeartbeat = heartbeatRecords[0] || null;
+    const heartbeatAgeMs = latestHeartbeat ? now - latestHeartbeat.date.getTime() : null;
+    const heartbeatAgeText = heartbeatAgeMs === null ? "" :
+      heartbeatAgeMs < 10000 ? "just now" :
+      Math.floor(heartbeatAgeMs / 1000) + "s ago";
+    setText("liveHeartbeatAge", latestHeartbeat ? heartbeatAgeText :
+      relevantDevices.length ? "Awaiting first heartbeat" : "No registered devices");
+    setText("liveHeartbeatTime", latestHeartbeat ?
+      "Received " + formatReadingTime(latestHeartbeat.value) : "No heartbeat timestamp available");
     const connection = document.getElementById("liveMonitorConnection");
-    if (connection && observationsConnectionReady) connection.textContent =
-      "Firestore live updates · showing latest " + inRange.length + " of " + allInRange.length + " physical sensor reading(s)";
+    if (connection && observationsConnectionReady) {
+      connection.className = "live-monitor-connection " +
+        (reportingDevices.length ? "is-online" : relevantDevices.length ? "is-offline" : "is-waiting");
+      const deviceSummary = relevantDevices.length ?
+        reportingDevices.length + "/" + relevantDevices.length + " sensors online" :
+        "No registered sensors";
+      connection.textContent = "Firestore connected · " + deviceSummary +
+        (latestHeartbeat ? " · heartbeat " + heartbeatAgeText : "");
+    }
     const subtitle = document.getElementById("liveChartSubtitle");
     if (subtitle) subtitle.textContent = "Last " + rangeDays + (rangeDays === 1 ? " day" : " days") +
       " · " + inRange.length + " physical sensor reading(s)";
@@ -880,7 +902,7 @@
 
     const statusNote = document.createElement("p");
     statusNote.className = "location-detail-note";
-    statusNote.textContent = "Online means an authenticated server heartbeat was received within the last 2 minutes. Last reading time is shown separately. Raw ADC readings are not dB or dB(A).";
+    statusNote.textContent = "Online means an authenticated server heartbeat was received within the last 30 seconds (three missed 10-second intervals). Last reading time is shown separately. Raw ADC readings are not dB or dB(A).";
     section.appendChild(statusNote);
 
     const devicePanel = document.createElement("section");
@@ -1320,13 +1342,14 @@
     if (ageMs < 0) {
       return { online: false, label: "Offline", detail: "Heartbeat timestamp is in the future" };
     }
+    const ageSeconds = Math.floor(ageMs / 1000);
+    const ageText = ageSeconds < 60 ? ageSeconds + " sec ago" :
+      ageSeconds < 3600 ? Math.floor(ageSeconds / 60) + " min ago" :
+      Math.floor(ageSeconds / 3600) + " hr ago";
     if (ageMs <= NM_HEARTBEAT_TIMEOUT_MS) {
-      return { online: true, label: "Online", detail: "Last heartbeat: " + formatAlertTime(value) };
+      return { online: true, label: "Online", detail: "Last heartbeat: " + ageText, ageMs };
     }
-    const ageMinutes = Math.floor(ageMs / 60000);
-    const ageText = ageMinutes < 60 ? ageMinutes + " min ago" :
-      Math.floor(ageMinutes / 60) + " hr ago";
-    return { online: false, label: "Offline", detail: "Last heartbeat: " + ageText };
+    return { online: false, label: "Offline", detail: "Last heartbeat: " + ageText, ageMs };
   }
 
   // A location is Active only when an assigned device has a fresh heartbeat
@@ -1430,7 +1453,7 @@
       String(device.connectionStatus || "").toLowerCase() !== "planned"
     ).length - recentCount);
     if (noteEl) noteEl.textContent = devices.length
-      ? "Online means an authenticated heartbeat reached the ingestion service within the last 2 minutes. A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
+      ? "Online means an authenticated heartbeat reached the ingestion service within the last 30 seconds (three missed 10-second intervals). A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
       : "No devices are registered yet. Add a device below to begin tracking its connection status.";
   }
 
@@ -1515,6 +1538,7 @@
     renderLocationDetailPages();
     renderCampusFloorplan();
     renderDashboard();
+    renderLiveMonitoring();
   }, 10000);
 
   function connectDevices() {
