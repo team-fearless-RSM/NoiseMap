@@ -347,7 +347,7 @@
     setText("liveLatestTime", latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
     setText("liveReadingCount", inRange.length);
     const relevantDevices = cachedDevices.filter(device =>
-      selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation)
+      selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation) || (cachedLocations.some(location => sameLocationId(location.id, selectedLocation) && deviceBelongsToLocation(device, location)))
     );
     const reportingDevices = relevantDevices.filter(device => getDeviceHeartbeatState(device, now).online);
     setText("liveReportingDevices", reportingDevices.length);
@@ -743,7 +743,7 @@
       const records = cachedObservations.filter(isDisplayableObservation).filter(item => {
         const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
         const recordLocationId = item.locationId || (device && device.locationId);
-        return sameLocationId(recordLocationId, location.id);
+        return locationIdentifierMatches(recordLocationId, location);
       }).sort((a, b) => timestampOf(b) - timestampOf(a));
       return records[0] || null;
     };
@@ -764,7 +764,7 @@
         const rawValue = record && (record.rawValue ?? record.rawAdc ?? record.raw_adc);
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
-        const roomDevices = location ? cachedDevices.filter(device => sameLocationId(device.locationId, location.id)) : [];
+        const roomDevices = location ? cachedDevices.filter(device => deviceBelongsToLocation(device, location)) : [];
         const onlineCount = location ? (getLocationLiveState(location).active ? roomDevices.filter(device => getDeviceHeartbeatState(device).online).length : 0) : 0;
         const plannedCount = roomDevices.filter(device => getDeviceHeartbeatState(device).label === "Planned").length;
         const connectionState = !location || !roomDevices.length ? "no-sensor"
@@ -859,9 +859,9 @@
     rangeControls.append(rangeLabel,rangeSelect);
     section.appendChild(rangeControls);
 
-    const devices = cachedDevices.filter(device => sameLocationId(device.locationId, location.id));
+    const devices = cachedDevices.filter(device => deviceBelongsToLocation(device, location));
     const observations = cachedObservations.filter(isDisplayableObservation).filter(item => {
-      if (item.locationId) return sameLocationId(item.locationId, location.id);
+      if (item.locationId) return locationIdentifierMatches(item.locationId, location);
       return devices.some(device => observationMatchesDevice(item, device));
     }).sort((a,b) => (locationReadingDate(b)?.getTime() || 0) - (locationReadingDate(a)?.getTime() || 0));
     const selectedRange = locationHistoryRanges[location.id] || "all";
@@ -1355,7 +1355,7 @@
   // A location is Active only when an assigned device has a fresh heartbeat
   // AND has produced a recent, valid physical sensor observation.
   function getLocationLiveState(location, now = Date.now()) {
-    const devices = cachedDevices.filter(device => sameLocationId(device.locationId, location.id));
+    const devices = cachedDevices.filter(device => deviceBelongsToLocation(device, location));
     if (!devices.length) return { active: false, label: "Offline", detail: "No active sensor data" };
 
     const activeDevice = devices.find(device => {
@@ -1363,7 +1363,7 @@
       return cachedObservations.some(observation => {
         if (!isDisplayableObservation(observation)) return false;
         const belongsToDevice = observationMatchesDevice(observation, device);
-        const belongsToLocation = sameLocationId(observation.locationId, location.id);
+        const belongsToLocation = locationIdentifierMatches(observation.locationId, location);
         if (!belongsToDevice && !belongsToLocation) return false;
         const raw = Number(observation.rawValue ?? observation.rawAdc ?? observation.raw_adc);
         if (!Number.isFinite(raw) || raw < 0 || raw > 1023) return false;
@@ -1392,7 +1392,7 @@
     const now = Date.now();
 
     devices.forEach(device => {
-      const location = cachedLocations.find(item => item.id === device.locationId);
+      const location = cachedLocations.find(item => deviceBelongsToLocation(device, item));
       const latest = cachedObservations.filter(isDisplayableObservation).find(item => item.deviceId === device.id || item.deviceId === device.deviceId);
       const raw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
       const timeValue = latest && (latest.timestamp || latest.createdAt);
