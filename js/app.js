@@ -328,7 +328,9 @@
     const matchesLocation = item => {
       if (selectedLocation === "all") return true;
       const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
-      return sameLocationId(item.locationId, selectedLocation) || (!item.locationId && device && sameLocationId(device.locationId, selectedLocation));
+      const selectedLocationRecord = cachedLocations.find(location => sameLocationId(location.id, selectedLocation));
+      return locationIdentifierMatches(item.locationId, selectedLocationRecord) ||
+        (!item.locationId && device && deviceBelongsToLocation(device, selectedLocationRecord));
     };
     // Keep the live dashboard focused on a readable window of the latest 30 real readings.
     // Older observations remain stored in Firestore; this only limits the dashboard display.
@@ -1460,6 +1462,24 @@
   function sameLocationId(first, second) {
     return first !== undefined && first !== null && second !== undefined && second !== null &&
       String(first).trim() === String(second).trim();
+  }
+
+  // A device can store a classroom number (such as "420") as its locationId,
+  // while the matching Firestore location document has an auto-generated ID.
+  function locationRoomCode(location) {
+    if (!location) return null;
+    const label = String(location.roomNumber || location.room || location.name || "");
+    const match = label.match(/(?:^|[^0-9])(202|203|204|205|301|302|303|304|305|306|307|420|421)(?:[^0-9]|$)/);
+    return match ? match[1] : null;
+  }
+
+  function locationIdentifierMatches(identifier, location) {
+    return sameLocationId(identifier, location && location.id) ||
+      sameLocationId(identifier, locationRoomCode(location));
+  }
+
+  function deviceBelongsToLocation(device, location) {
+    return Boolean(device && location && locationIdentifierMatches(device.locationId, location));
   }
 
   function observationMatchesDevice(observation, device) {
