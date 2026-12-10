@@ -738,8 +738,11 @@
     };
     const roomCodeOf = location => {
       const text = String(location.roomNumber || location.room || location.name || "");
-      const match = text.match(/(?:^|[^0-9])(202|203|204|205|301|302|303|304|305|306|307|420|421)(?:[^0-9]|$)/);
-      return match ? match[1] : null;
+      const direct = String(location.id || "") + " " + text;
+      const match = direct.match(/(?:^|[^0-9])(202|203|204|205|301|302|303|304|305|306|307|420|421)(?:[^0-9]|$)/);
+      if (match) return match[1];
+      // The Room 420 monitoring point is also referred to as the Grade 10 classroom.
+      return /(?:10th|grade\s*10|class\s*10|10\s*th)/i.test(text) ? "420" : null;
     };
     const latestForLocation = location => {
       const records = cachedObservations.filter(isDisplayableObservation).filter(item => {
@@ -761,25 +764,35 @@
       grid.className = "floorplan-grid";
       floor.rooms.forEach(roomNumber => {
         const location = cachedLocations.find(item => roomCodeOf(item) === roomNumber);
+        // Also recognise a physical device assigned directly to the classroom number,
+        // even if the location document has a different name or has not been created.
+        const roomDevices = cachedDevices.filter(device =>
+          location ? deviceBelongsToLocation(device, location) : sameLocationId(device.locationId, roomNumber)
+        );
         const card = document.createElement(location ? "a" : "article");
-        const record = location ? latestForLocation(location) : null;
+        const record = location ? latestForLocation(location) : cachedObservations
+          .filter(isDisplayableObservation)
+          .filter(item => roomDevices.some(device => observationMatchesDevice(item, device) ||
+            sameLocationId(item.locationId, roomNumber)))
+          .sort((a, b) => timestampOf(b) - timestampOf(a))[0] || null;
         const rawValue = record && (record.rawValue ?? record.rawAdc ?? record.raw_adc);
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
-        const roomDevices = location ? cachedDevices.filter(device => deviceBelongsToLocation(device, location)) : [];
-        const onlineCount = location ? (getLocationLiveState(location).active ? roomDevices.filter(device => getDeviceHeartbeatState(device).online).length : 0) : 0;
+        const onlineCount = roomDevices.filter(device => getDeviceHeartbeatState(device).online).length;
         const plannedCount = roomDevices.filter(device => getDeviceHeartbeatState(device).label === "Planned").length;
-        const connectionState = !location || !roomDevices.length ? "no-sensor"
+        const connectionState = !roomDevices.length ? "no-sensor"
           : onlineCount ? "online" : plannedCount === roomDevices.length ? "planned" : "offline";
-        const level = !location ? "no-reading" : connectionState === "online" ? "is-green"
+        const level = connectionState === "online" ? "is-green"
           : connectionState === "planned" ? "is-planned" : "no-reading";
-        card.className = "floorplan-room " + level + (location ? "" : " is-unregistered");
+        card.className = "floorplan-room " + level + (location || roomDevices.length ? "" : " is-unregistered");
         if (location) {
           card.href = "#location-" + encodeURIComponent(location.id);
           card.setAttribute("aria-label", "Room " + roomNumber + ", sensor " + connectionState +
             (valid ? ", latest raw ADC " + raw : ", no non-simulated reading"));
         } else {
-          card.setAttribute("aria-label", "Room " + roomNumber + ", no sensor location registered");
+          card.setAttribute("aria-label", "Room " + roomNumber + (roomDevices.length
+            ? ", " + roomDevices.length + " registered sensor(s), " + connectionState
+            : ", no sensor registered"));
         }
         const number = document.createElement("span");
         number.className = "floorplan-room-number";
@@ -789,10 +802,10 @@
         name.textContent = roomNumber;
         const reading = document.createElement("span");
         reading.className = "floorplan-room-reading";
-        reading.textContent = valid ? raw + " ADC" : !location ? "No sensor registered" : "No live reading";
+        reading.textContent = valid ? raw + " ADC" : !roomDevices.length ? "No sensor registered" : "No live reading";
         const status = document.createElement("span");
         status.className = "floorplan-room-status";
-        status.textContent = !location || !roomDevices.length ? "NO SENSOR"
+        status.textContent = !roomDevices.length ? "NO SENSOR"
           : connectionState === "online" ? "ONLINE · " + onlineCount + "/" + roomDevices.length
           : connectionState === "planned" ? "PLANNED"
           : "OFFLINE";
