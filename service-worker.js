@@ -1,4 +1,4 @@
-const CACHE_NAME = "noisemap-shell-v15";
+const CACHE_NAME = "noisemap-shell-v16";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.json", "./icons/noisemap.svg",
   "./css/style.css", "./js/app.js", "./js/firebase.js",
