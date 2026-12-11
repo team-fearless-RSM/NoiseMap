@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=latest-feed-v2">
+  <link rel="stylesheet" href="css/style.css?v=latest-feed-v3">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -156,6 +156,17 @@
           <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 30 seconds</div></article>
           <article class="stat-card"><div class="stat-top"><span>Latest heartbeat</span><span class="stat-icon teal">↻</span></div><div class="stat-value live-heartbeat-value" id="liveHeartbeatAge">—</div><div class="stat-foot" id="liveHeartbeatTime">Waiting for device heartbeat</div></article>
         </div>
+        <section class="live-adc-feature" aria-label="Latest raw ADC reading">
+          <div class="live-adc-feature-copy">
+            <span class="live-adc-eyebrow">LATEST SENSOR VALUE</span>
+            <h2>Raw ADC reading</h2>
+            <p>Most recent valid physical sensor observation received by NoiseMap.</p>
+          </div>
+          <div class="live-adc-feature-reading">
+            <strong id="liveLatestValue">—</strong>
+            <span id="liveLatestTime">Waiting for sensor data</span>
+          </div>
+        </section>
         <section class="panel live-data-feed-panel" aria-labelledby="liveDataFeedTitle">
           <div class="panel-heading">
             <div><h2 id="liveDataFeedTitle">Live sensor readings</h2><p>Recent physical observations from Firestore · newest first</p></div>
