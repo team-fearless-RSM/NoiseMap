@@ -149,6 +149,7 @@
         <div class="live-monitor-controls panel">
           <div><label for="liveMonitorRange">Time range</label><select id="liveMonitorRange"><option value="24">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></div>
           <div><label for="liveMonitorLocation">Monitoring location</label><select id="liveMonitorLocation"><option value="all">All locations</option></select></div>
+          <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
         </div>
         <div class="live-monitor-kpis">
           <article class="stat-card"><div class="stat-top"><span>Latest sensor reading</span><span class="stat-icon teal">●</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">No saved reading yet</div></article>
@@ -342,6 +343,6 @@
   <script src="js/firebase.js"></script>
   <script src="js/audio-alerts.js"></script>
   <script src="js/export-csv.js"></script>
-  <script src="js/app.js?v=room420-device-match-v5"></script>
+  <script src="js/app.js?v=live-observation-refresh-v6"></script>
   </body>
 </html>
