@@ -41,8 +41,8 @@
   let actionUnsubscribe = null;
   let cachedAlerts = [];
   let locationUnsubscribe = null;
-  // Heartbeats are sent every 10 seconds; allow 3 missed intervals before marking a node offline.
-  const NM_HEARTBEAT_TIMEOUT_MS = 30000;
+  // Allow brief Wi-Fi/network delays before marking a device offline.
+  const NM_HEARTBEAT_TIMEOUT_MS = 60000;
   let observationsConnectionReady = false;
 
   const audioMonitorStatus = document.getElementById("audioMonitorStatus");
@@ -939,7 +939,7 @@
 
     const statusNote = document.createElement("p");
     statusNote.className = "location-detail-note";
-    statusNote.textContent = "Online means an authenticated server heartbeat was received within the last 30 seconds (three missed 10-second intervals). Last reading time is shown separately. Raw ADC readings are not dB or dB(A).";
+    statusNote.textContent = "Online means an authenticated server heartbeat was received within the last 60 seconds (allowing brief network delays). Last reading time is shown separately. Raw ADC readings are not dB or dB(A).";
     section.appendChild(statusNote);
 
     const devicePanel = document.createElement("section");
@@ -1490,7 +1490,7 @@
       String(device.connectionStatus || "").toLowerCase() !== "planned"
     ).length - recentCount);
     if (noteEl) noteEl.textContent = devices.length
-      ? "Online means an authenticated heartbeat reached the ingestion service within the last 30 seconds (three missed 10-second intervals). A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
+      ? "Online means an authenticated heartbeat reached the ingestion service within the last 60 seconds (allowing brief network delays). A missing or stale heartbeat is Offline. Last-reading time is shown separately. ADC values are raw readings, not dB/dB(A)."
       : "No devices are registered yet. Add a device below to begin tracking its connection status.";
   }
 
