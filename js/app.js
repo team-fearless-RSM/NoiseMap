@@ -368,6 +368,24 @@
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
     setText("liveLatestTime", latest ? formatReadingTime(latest.createdAt || latest.timestamp) : "No saved reading yet");
+    // Render the extra fields supplied by the ESP8266 observation schema.
+    const metricNumber = (value, digits=0) => {
+      if (value === undefined || value === null || value === "" || !Number.isFinite(Number(value))) return "—";
+      return Number(value).toFixed(digits);
+    };
+    setText("liveAverageAdc", latest ? metricNumber(latest.averageAdc ?? latest.average_adc, 1) + (latest.averageAdc != null || latest.average_adc != null ? " ADC" : "") : "—");
+    const sampleMin = latest ? (latest.sampleMin ?? latest.sample_min) : null;
+    const sampleMax = latest ? (latest.sampleMax ?? latest.sample_max) : null;
+    setText("liveSampleRange", latest && sampleMin != null && sampleMax != null
+      ? metricNumber(sampleMin) + "–" + metricNumber(sampleMax) + " ADC" : "—");
+    const peakToPeak = latest ? (latest.peakToPeak ?? latest.peak_to_peak) : null;
+    setText("livePeakToPeak", latest && peakToPeak != null ? metricNumber(peakToPeak) + " ADC" : "—");
+    setText("liveRms", latest && latest.rms != null ? metricNumber(latest.rms, 2) : "—");
+    const activityScore = latest ? (latest.sound_activity_score ?? latest.soundActivityScore) : null;
+    setText("liveActivityScore", latest && activityScore != null ? metricNumber(activityScore) + " / 100" : "—");
+    const activityLevel = latest ? (latest.sound_activity_level ?? latest.soundActivityLevel) : null;
+    setText("liveActivityLevel", latest && activityLevel ? String(activityLevel) : "—");
+    setText("liveMetricSource", latest ? (latest.measurementType || "Physical sensor record") : "Waiting for data");
     setText("liveReadingCount", inRange.length);
     const relevantDevices = cachedDevices.filter(device =>
       selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation) || (cachedLocations.some(location => sameLocationId(location.id, selectedLocation) && deviceBelongsToLocation(device, location)))
