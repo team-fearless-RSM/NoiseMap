@@ -182,11 +182,11 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: auth.currentUser.uid
     }),
-    subscribeObservations: (onData, onError) => db.collection("observations").orderBy("timestamp", "desc").limit(100)
+    subscribeObservations: (onData, onError) => db.collection("observations").orderBy("createdAt", "desc").limit(100)
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
     // Explicit server read used only when a user presses Refresh readings.
     refreshObservations: async () => {
-      const snapshot = await db.collection("observations").orderBy("timestamp", "desc").limit(100).get({ source: "server" });
+      const snapshot = await db.collection("observations").orderBy("createdAt", "desc").limit(100).get({ source: "server" });
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     },
     deleteObservation: observationId => {
