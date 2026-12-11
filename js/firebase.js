@@ -37,7 +37,7 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       deleteAction: async () => { throw new Error("Firebase is not configured yet."); },
       subscribeActions: () => () => {},
       deleteObservation: async () => { throw new Error("Firebase is not configured yet."); },
-      subscribeObservations: () => () => {},
+      subscribeObservations: () => () => {}, refreshObservations: async () => [],
       incrementVisitorCount: async () => { throw new Error("Firebase is not configured yet."); },
       subscribeVisitorCount: () => () => {}
     };
@@ -184,6 +184,11 @@ window.NOISEMAP_FIREBASE_CONFIG = {
     }),
     subscribeObservations: (onData, onError) => db.collection("observations").orderBy("timestamp", "desc").limit(100)
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
+    // Explicit server read used only when a user presses Refresh readings.
+    refreshObservations: async () => {
+      const snapshot = await db.collection("observations").orderBy("timestamp", "desc").limit(100).get({ source: "server" });
+      return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    },
     deleteObservation: observationId => {
       if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
       return db.collection("observations").doc(observationId).delete();
