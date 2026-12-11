@@ -1486,3 +1486,7 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 /* Keep live KPI values aligned and readable. */
 #liveLatestValue{font-size:clamp(20px,2vw,27px);letter-spacing:-.6px;overflow-wrap:anywhere}
 @media(max-width:600px){.live-monitor-kpis{grid-template-columns:1fr 1fr}.live-monitor-kpis .stat-card{padding:14px}}
+
+/* Keep the live KPI timestamp/description rows aligned across all three cards. */
+.live-monitor-kpis .stat-card{display:flex;flex-direction:column;min-height:148px}
+.live-monitor-kpis .stat-foot{margin-top:auto;padding-top:6px;min-height:30px;line-height:1.4;display:flex;align-items:flex-start}
