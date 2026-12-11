@@ -97,7 +97,7 @@
       if (!observation || observation.isSimulated === true || !["arduino_uno_hc05", "esp8266_lm393"].includes(observation.source)) return;
       const device = cachedDevices.find(entry => entry.deviceId === observation.deviceId || entry.id === observation.deviceId);
       const locationId = observation.locationId || (device && device.locationId);
-      const date = dashboardDate(observation.timestamp || observation.createdAt);
+      const date = dashboardDate(observation.createdAt || observation.timestamp);
       if (!locationId || !date) return;
       const existing = latestByLocation.get(locationId);
       if (!existing || date.getTime() > existing.date.getTime()) {
@@ -339,7 +339,7 @@
     const selectedLocation = locationSelect ? locationSelect.value : "all";
     const now = Date.now();
     const cutoff = now - rangeDays * 24 * 60 * 60 * 1000;
-    const parseDate = item => dashboardDate(item.timestamp || item.createdAt);
+    const parseDate = item => dashboardDate(item.createdAt || item.timestamp);
     const matchesLocation = item => {
       if (selectedLocation === "all") return true;
       const device = cachedDevices.find(entry => entry.id === item.deviceId || entry.deviceId === item.deviceId);
@@ -367,7 +367,7 @@
     const rawOf = item => Number(item.rawAdc ?? item.raw_adc ?? item.rawValue);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
-    setText("liveLatestTime", latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
+    setText("liveLatestTime", latest ? formatReadingTime(latest.createdAt || latest.timestamp) : "No saved reading yet");
     setText("liveReadingCount", inRange.length);
     const relevantDevices = cachedDevices.filter(device =>
       selectedLocation === "all" || sameLocationId(device.locationId, selectedLocation) || (cachedLocations.some(location => sameLocationId(location.id, selectedLocation) && deviceBelongsToLocation(device, location)))
@@ -440,7 +440,7 @@
         dot.setAttribute("fill","#0d887d");
         const title = document.createElementNS("http://www.w3.org/2000/svg","title");
         title.textContent = rawOf(ordered[index]) + " ADC · " +
-          formatReadingTime(ordered[index].timestamp || ordered[index].createdAt);
+          formatReadingTime(ordered[index].createdAt || ordered[index].timestamp);
         dot.appendChild(title); svg.appendChild(dot);
       });
       // Add readable timestamp labels along the X-axis without changing the auto-scaled Y-axis.
@@ -454,7 +454,7 @@
       const timeIndexes = [...new Set(Array.from({length:timeLabelCount},(_,i) =>
         Math.round(i * (ordered.length - 1) / Math.max(1,timeLabelCount - 1))))];
       timeIndexes.forEach(index => {
-        const date = dashboardDate(ordered[index].timestamp || ordered[index].createdAt);
+        const date = dashboardDate(ordered[index].createdAt || ordered[index].timestamp);
         if (!date) return;
         const x = points[index].x;
         const tick = document.createElementNS("http://www.w3.org/2000/svg","line");
@@ -546,7 +546,7 @@
         const title=document.createElement("strong");
         title.textContent=(location?location.name:"Unassigned location")+" · "+(device?device.deviceId:"Unlinked device");
         const meta=document.createElement("span");
-        meta.textContent=formatReadingTime(item.timestamp||item.createdAt)+" · "+(item.source||"source not specified");
+        meta.textContent=formatReadingTime(item.createdAt||item.timestamp)+" · "+(item.source||"source not specified");
         const value=document.createElement("b"); value.textContent=rawOf(item)+" ADC";
         main.append(title,meta); row.append(main,value);
         rowsWrap.appendChild(row);
@@ -597,8 +597,8 @@
     if (readingsList) {
       readingsList.innerHTML = "";
       const recentObservations = cachedObservations.filter(isDisplayableObservation).sort((a, b) => {
-        const ad = dashboardDate(a.timestamp || a.createdAt);
-        const bd = dashboardDate(b.timestamp || b.createdAt);
+        const ad = dashboardDate(a.createdAt || a.timestamp);
+        const bd = dashboardDate(b.createdAt || b.timestamp);
         return (bd ? bd.getTime() : 0) - (ad ? ad.getTime() : 0);
       }).slice(0, 5);
       if (!recentObservations.length) {
@@ -615,7 +615,7 @@
           const title = document.createElement("strong");
           title.textContent = location ? location.name : (device ? device.deviceId : "Unassigned reading");
           const meta = document.createElement("span");
-          meta.textContent = (device ? device.deviceId : "Device not linked") + " · " + formatReadingTime(observation.timestamp || observation.createdAt);
+          meta.textContent = (device ? device.deviceId : "Device not linked") + " · " + formatReadingTime(observation.createdAt || observation.timestamp);
           main.append(title, meta);
           const value = document.createElement("b");
           value.className = "dashboard-reading-value";
@@ -753,7 +753,7 @@
     ];
 
     const timestampOf = item => {
-      const value = item && (item.timestamp || item.createdAt);
+      const value = item && (item.createdAt || item.timestamp);
       const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value || 0);
       return Number.isNaN(date.getTime()) ? 0 : date.getTime();
     };
@@ -845,7 +845,7 @@
   }
 
   function locationReadingDate(item) {
-    const value = item && (item.timestamp || item.createdAt);
+    const value = item && (item.createdAt || item.timestamp);
     if (!value) return null;
     const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
     return Number.isNaN(date.getTime()) ? null : date;
@@ -964,7 +964,7 @@
         row.append(name,status);
         const meta = document.createElement("small");
         const latestRaw = latest ? (latest.rawAdc ?? latest.raw_adc ?? latest.rawValue) : null;
-        meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No timestamp");
+        meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatReadingTime(latest.createdAt || latest.timestamp) : "No timestamp");
         row.appendChild(meta);
         devicePanel.appendChild(row);
       });
@@ -1026,7 +1026,7 @@
       historyObservations.slice(0,20).forEach(item => {
         const row = document.createElement("div"); row.className = "location-history-row";
         const value = document.createElement("strong"); value.textContent = String(item.rawAdc ?? item.raw_adc ?? item.rawValue ?? "—") + " ADC";
-        const date = document.createElement("span"); date.textContent = formatReadingTime(item.timestamp || item.createdAt);
+        const date = document.createElement("span"); date.textContent = formatReadingTime(item.createdAt || item.timestamp);
         const device = devices.find(entry => entry.id === item.deviceId);
         const deviceLabel = document.createElement("small"); deviceLabel.textContent = device ? device.deviceId : "Unlinked device";
         row.append(value,date,deviceLabel); tableWrap.appendChild(row);
@@ -1403,7 +1403,7 @@
         if (!belongsToDevice && !belongsToLocation) return false;
         const raw = Number(observation.rawAdc ?? observation.raw_adc ?? observation.rawValue);
         if (!Number.isFinite(raw) || raw < 0 || raw > 1023) return false;
-        const date = dashboardDate(observation.timestamp || observation.createdAt);
+        const date = dashboardDate(observation.createdAt || observation.timestamp);
         return date && now - date.getTime() >= 0 && now - date.getTime() <= NM_HEARTBEAT_TIMEOUT_MS;
       });
     });
@@ -1431,7 +1431,7 @@
       const location = cachedLocations.find(item => deviceBelongsToLocation(device, item));
       const latest = cachedObservations.filter(isDisplayableObservation).find(item => item.deviceId === device.id || item.deviceId === device.deviceId);
       const raw = latest ? (latest.rawAdc ?? latest.raw_adc ?? latest.rawValue) : null;
-      const timeValue = latest && (latest.timestamp || latest.createdAt);
+      const timeValue = latest && (latest.createdAt || latest.timestamp);
       const readingDate = timeValue
         ? (typeof timeValue.toDate === "function" ? timeValue.toDate() : new Date(timeValue))
         : null;
@@ -1542,7 +1542,7 @@
       const location = cachedLocations.find(item => item.id === observation.locationId);
       const device = cachedDevices.find(item => item.id === observation.deviceId);
       const raw = observation.rawAdc ?? observation.raw_adc ?? observation.rawValue;
-      const dateValue = observation.timestamp || observation.createdAt;
+      const dateValue = observation.createdAt || observation.timestamp;
       list.appendChild(recordCard(
         location ? location.name : "Observation record",
         "Raw reading: " + (raw === undefined ? "not recorded" : raw + " ADC") + " · Device: " + (device ? device.deviceId : (observation.deviceId || "Not linked")),
