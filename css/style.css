@@ -1457,3 +1457,16 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 .live-metric-source{max-width:45%;overflow-wrap:anywhere;color:var(--muted);font:10px "DM Mono",monospace;text-align:right}
 .live-metric-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:700px){.live-sensor-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.live-sensor-metric{padding:11px}.live-sensor-metric strong{font-size:17px}.live-metric-source{font-size:9px}}
+
+
+/* Latest physical sensor records: horizontally scrollable diagnostic table. */
+.live-data-feed-panel{margin:0 0 16px;padding:18px 20px}
+.live-data-feed-scroll{width:100%;overflow-x:auto;margin-top:12px;border:1px solid rgba(130,180,205,.16);border-radius:9px}
+.live-data-feed-table{width:100%;min-width:1120px;border-collapse:collapse;text-align:left}
+.live-data-feed-table th{position:sticky;top:0;padding:11px 12px;background:#10263a;color:#a9c2d4;font:700 9px "DM Sans",sans-serif;letter-spacing:.45px;white-space:nowrap;border-bottom:1px solid rgba(130,180,205,.2)}
+.live-data-feed-table td{padding:11px 12px;color:#d5e4ed;font:10px "DM Mono",monospace;white-space:nowrap;border-bottom:1px solid rgba(130,180,205,.11)}
+.live-data-feed-table tbody tr:nth-child(even){background:rgba(130,180,205,.045)}
+.live-data-feed-table tbody tr:last-child td{border-bottom:0}
+.live-data-feed-table td:nth-child(4){color:#55ead7;font-weight:700}
+.live-data-feed-note{margin:11px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:600px){.live-data-feed-panel{padding:14px}.live-data-feed-panel .panel-heading{align-items:flex-start;flex-direction:column}.live-data-feed-table{min-width:1050px}}
