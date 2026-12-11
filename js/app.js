@@ -366,6 +366,77 @@
     }).sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime()).slice(-1)[0] || null;
     const rawOf = item => Number(item.rawAdc ?? item.raw_adc ?? item.rawValue);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
+
+    // Diagnostic feed: show the newest physical Firestore observations and their
+    // complete device-reported metrics, independently of the chart time window.
+    const feedWrap = document.getElementById("liveDataFeed");
+    if (feedWrap) {
+      const feedStatus = document.getElementById("liveDataFeedStatus");
+      const feedRows = cachedObservations.filter(isDisplayableObservation).map(item => ({
+        item,
+        date: dashboardDate(item.createdAt || item.timestamp),
+        raw: Number(item.rawAdc ?? item.raw_adc ?? item.rawValue)
+      })).filter(entry =>
+        entry.date && Number.isFinite(entry.raw) && entry.raw >= 0 && entry.raw <= 1023 &&
+        matchesLocation(entry.item)
+      ).sort((a,b) => b.date.getTime() - a.date.getTime());
+      const visibleRows = feedRows.slice(0,10);
+      feedWrap.innerHTML = "";
+      if (!visibleRows.length) {
+        const empty = document.createElement("p");
+        empty.className = "dashboard-empty-text";
+        empty.textContent = "No physical sensor observations are available in the loaded Firestore records.";
+        feedWrap.appendChild(empty);
+      } else {
+        const table = document.createElement("table");
+        table.className = "live-data-feed-table";
+        const columns = ["Timestamp (IST)", "Device", "Location ID", "Raw ADC", "Average ADC", "Min", "Max", "Peak-to-peak", "RMS", "DO", "Firmware"];
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        columns.forEach(label => {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = label;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+        const tbody = document.createElement("tbody");
+        const cellValue = (value, digits=0) =>
+          value === undefined || value === null || value === "" || !Number.isFinite(Number(value))
+            ? "—" : Number(value).toFixed(digits);
+        visibleRows.forEach(({item,date,raw}) => {
+          const tr = document.createElement("tr");
+          const timestamp = formatReadingTime(item.createdAt || item.timestamp) +
+            "." + String(date.getMilliseconds()).padStart(3,"0");
+          const values = [
+            timestamp,
+            item.deviceId || "—",
+            item.locationId || "—",
+            cellValue(raw),
+            cellValue(item.averageAdc ?? item.averageADC ?? item.average_adc, 2),
+            cellValue(item.sampleMin ?? item.minValue ?? item.sample_min),
+            cellValue(item.sampleMax ?? item.maxValue ?? item.sample_max),
+            cellValue(item.peakToPeak ?? item.peak_to_peak),
+            cellValue(item.rms, 3),
+            cellValue(item.digitalOutput ?? item.digital_output),
+            item.firmwareVersion || item.firmware_version || "—"
+          ];
+          values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = String(value);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        feedWrap.appendChild(table);
+      }
+      if (feedStatus) {
+        feedStatus.textContent = "Showing " + visibleRows.length + " of " + feedRows.length +
+          " loaded records · newest first";
+      }
+    }
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
     setText("liveLatestTime", latest ? formatReadingTime(latest.createdAt || latest.timestamp) : "No saved reading yet");
     // Render the extra fields supplied by the ESP8266 observation schema.
