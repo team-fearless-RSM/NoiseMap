@@ -1656,8 +1656,11 @@
           "Server updated · " + items.length + " recent observations";
       } catch (error) {
         console.error("Could not refresh observations from Firestore:", error);
-        if (refreshStatus) refreshStatus.textContent =
-          "Refresh failed · check connection and Firestore read permissions";
+        if (refreshStatus) {
+          const code = error && error.code ? String(error.code) : "unknown";
+          const detail = error && error.message ? String(error.message) : "No error details returned";
+          refreshStatus.textContent = "Refresh failed (" + code + ") · " + detail.slice(0, 180);
+        }
       } finally {
         refreshLiveReadingsButton.disabled = false;
         refreshLiveReadingsButton.textContent = "↻ Refresh readings";
