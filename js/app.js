@@ -46,8 +46,15 @@
   let observationsConnectionReady = false;
 
   const audioMonitorStatus = document.getElementById("audioMonitorStatus");
-  const isDisplayableObservation = item => item && item.isSimulated !== true &&
-    !["browser_simulator", "manual", "manual_test"].includes(String(item.source || "").toLowerCase());
+  // Only show physical raw-ADC observations in ADC dashboards. Older prototype
+  // records used a 0–100 activity index and must not be labelled as ADC.
+  const isDisplayableObservation = item => {
+    if (!item || item.isSimulated === true ||
+        ["browser_simulator", "manual", "manual_test"].includes(String(item.source || "").toLowerCase())) return false;
+    const measurementType = String(item.measurementType || "").toLowerCase();
+    const unit = String(item.unit || "").toLowerCase();
+    return measurementType !== "relative_adc_activity" && unit !== "index_0_100";
+  };
   if (window.NoiseAudio) {
     window.NoiseAudio.init({
       onIncident: async incident => {
@@ -342,7 +349,13 @@
     }).sort((a,b) => parseDate(a) - parseDate(b));
     const inRange = allInRange.slice(-30);
     const ordered = [...inRange];
-    const latest = ordered[ordered.length - 1] || null;
+    // The KPI always shows the newest valid physical reading for this location,
+    // independent of the chart's selected time window.
+    const latest = cachedObservations.filter(isDisplayableObservation).filter(item => {
+      const date = parseDate(item);
+      const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
+      return date && Number.isFinite(raw) && raw >= 0 && raw <= 1023 && matchesLocation(item);
+    }).sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime()).slice(-1)[0] || null;
     const rawOf = item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
@@ -1611,6 +1624,38 @@
     });
   }
 
+
+  // Manual server refresh is available if a browser has held an old cached snapshot.
+  const refreshLiveReadingsButton = document.getElementById("refreshLiveReadingsBtn");
+  if (refreshLiveReadingsButton) {
+    refreshLiveReadingsButton.addEventListener("click", async () => {
+      if (!window.NoiseMap || !window.NoiseMap.configured) return;
+      refreshLiveReadingsButton.disabled = true;
+      refreshLiveReadingsButton.textContent = "Refreshing…";
+      const refreshStatus = document.getElementById("liveRefreshStatus");
+      if (refreshStatus) refreshStatus.textContent = "Contacting Firestore server…";
+      try {
+        const items = await window.NoiseMap.refreshObservations();
+        cachedObservations = items;
+        observationsConnectionReady = true;
+        updateAudioMonitorFromObservations(items);
+        renderObservations(items);
+        renderDevices(cachedDevices);
+        renderLocationDetailPages();
+        renderCampusFloorplan();
+        renderDashboard();
+        if (refreshStatus) refreshStatus.textContent =
+          "Server updated · " + items.length + " recent observations";
+      } catch (error) {
+        console.error("Could not refresh observations from Firestore:", error);
+        if (refreshStatus) refreshStatus.textContent =
+          "Refresh failed · check connection and Firestore read permissions";
+      } finally {
+        refreshLiveReadingsButton.disabled = false;
+        refreshLiveReadingsButton.textContent = "↻ Refresh readings";
+      }
+    });
+  }
 
   function connectActions() {
     if (!canManageRecords || !window.NoiseMap || !window.NoiseMap.configured) return;
