@@ -1565,14 +1565,15 @@
     });
   }
 
-  // Re-evaluate heartbeat age even when Firestore has no new snapshot.
+  // Re-evaluate heartbeat age every 5 seconds without extra Firestore reads/writes.
+  // This refreshes the displayed age/status; the ESP8266 still controls actual heartbeat writes.
   window.setInterval(() => {
     renderDevices(cachedDevices);
     renderLocationDetailPages();
     renderCampusFloorplan();
     renderDashboard();
     renderLiveMonitoring();
-  }, 10000);
+  }, 5000);
 
   function connectDevices() {
     if (!window.NoiseMap || !window.NoiseMap.configured) return;
