@@ -152,9 +152,9 @@
           <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
         </div>
         <div class="live-monitor-kpis">
+          <article class="stat-card"><div class="stat-top"><span>Latest sensor value</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">Waiting for sensor data</div></article>
           <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 30 seconds</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Latest sensor value</span><span class="stat-icon blue">⌁</span></div><div class="stat-value live-heartbeat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">Waiting for sensor data</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Latest heartbeat</span><span class="stat-icon teal">↻</span></div><div class="stat-value live-heartbeat-value" id="liveHeartbeatAge">—</div><div class="stat-foot" id="liveHeartbeatTime">Waiting for device heartbeat</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Latest heartbeat</span><span class="stat-icon teal">↻</span></div><div class="stat-value" id="liveHeartbeatAge">—</div><div class="stat-foot" id="liveHeartbeatTime">Waiting for device heartbeat</div></article>
         </div>
         <section class="panel live-monitor-chart-panel">
           <div class="panel-heading"><div><h2>Sensor readings over time</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
