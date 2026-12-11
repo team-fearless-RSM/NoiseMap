@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=latest-feed-v3">
+  <link rel="stylesheet" href="css/style.css?v=clean-live-view-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -166,28 +166,6 @@
             <strong id="liveLatestValue">—</strong>
             <span id="liveLatestTime">Waiting for sensor data</span>
           </div>
-        </section>
-        <section class="panel live-data-feed-panel" aria-labelledby="liveDataFeedTitle">
-          <div class="panel-heading">
-            <div><h2 id="liveDataFeedTitle">Live sensor readings</h2><p>Recent physical observations from Firestore · newest first</p></div>
-            <span class="live-metric-source" id="liveDataFeedStatus">Waiting for data</span>
-          </div>
-          <div id="liveDataFeed" class="live-data-feed-scroll" aria-live="polite">
-            <p class="dashboard-empty-text">Waiting for physical sensor observations.</p>
-          </div>
-          <p class="live-data-feed-note">Timestamps are displayed in India Standard Time with milliseconds. Raw ADC is an uncalibrated sensor count, not dB or dB(A).</p>
-        </section>
-        <section class="panel live-sensor-details-panel" aria-labelledby="liveSensorDetailsTitle">
-          <div class="panel-heading"><div><h2 id="liveSensorDetailsTitle">Latest sensor details</h2><p>Additional metrics from the newest physical sensor observation</p></div><span class="live-metric-source" id="liveMetricSource">Waiting for data</span></div>
-          <div class="live-sensor-metric-grid">
-            <article class="live-sensor-metric"><span>Average ADC</span><strong id="liveAverageAdc">—</strong></article>
-            <article class="live-sensor-metric"><span>Sample range</span><strong id="liveSampleRange">—</strong></article>
-            <article class="live-sensor-metric"><span>Peak-to-peak</span><strong id="livePeakToPeak">—</strong></article>
-            <article class="live-sensor-metric"><span>RMS</span><strong id="liveRms">—</strong></article>
-            <article class="live-sensor-metric"><span>Activity score</span><strong id="liveActivityScore">—</strong></article>
-            <article class="live-sensor-metric"><span>Activity level</span><strong id="liveActivityLevel">—</strong></article>
-          </div>
-          <p class="live-metric-note">These are device-reported relative activity metrics. They are not calibrated sound pressure levels or statutory dB(A) measurements.</p>
         </section>
         <section class="panel live-monitor-chart-panel">
           <div class="panel-heading"><div><h2>Sensor readings over time</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
