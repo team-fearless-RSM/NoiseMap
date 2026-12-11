@@ -46,14 +46,22 @@
   let observationsConnectionReady = false;
 
   const audioMonitorStatus = document.getElementById("audioMonitorStatus");
-  // Only show physical raw-ADC observations in ADC dashboards. Older prototype
-  // records used a 0–100 activity index and must not be labelled as ADC.
+  // Show genuine sensor ADC fields even when older firmware also labels the
+  // record as relative_adc_activity / index_0_100. Prefer rawAdc because it is
+  // the explicit hardware ADC field; never mistake a score-only record for ADC.
   const isDisplayableObservation = item => {
     if (!item || item.isSimulated === true ||
         ["browser_simulator", "manual", "manual_test"].includes(String(item.source || "").toLowerCase())) return false;
+    const explicitAdc = item.rawAdc ?? item.raw_adc;
+    const adc = Number(explicitAdc);
+    if (explicitAdc !== undefined && explicitAdc !== null &&
+        Number.isFinite(adc) && adc >= 0 && adc <= 1023) return true;
     const measurementType = String(item.measurementType || "").toLowerCase();
     const unit = String(item.unit || "").toLowerCase();
-    return measurementType !== "relative_adc_activity" && unit !== "index_0_100";
+    const raw = Number(item.rawValue);
+    return measurementType !== "relative_adc_activity" && unit !== "index_0_100" &&
+      item.rawValue !== undefined && item.rawValue !== null &&
+      Number.isFinite(raw) && raw >= 0 && raw <= 1023;
   };
   if (window.NoiseAudio) {
     window.NoiseAudio.init({
@@ -101,7 +109,7 @@
     latestByLocation.forEach((entry, locationId) => {
       const observation = entry.observation;
       const location = cachedLocations.find(item => item.id === locationId);
-      const raw = observation.rawValue ?? observation.rawAdc ?? observation.raw_adc;
+      const raw = observation.rawAdc ?? observation.raw_adc ?? observation.rawValue;
       window.NoiseAudio.evaluateReading({
         locationId,
         locationName: location ? location.name : "Classroom",
@@ -343,7 +351,7 @@
     // Older observations remain stored in Firestore; this only limits the dashboard display.
     const allInRange = cachedObservations.filter(isDisplayableObservation).filter(item => {
       const date = parseDate(item);
-      const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
+      const raw = Number(item.rawAdc ?? item.raw_adc ?? item.rawValue);
       return date && date.getTime() >= cutoff && date.getTime() <= now &&
         Number.isFinite(raw) && raw >= 0 && raw <= 1023 && matchesLocation(item);
     }).sort((a,b) => parseDate(a) - parseDate(b));
@@ -353,10 +361,10 @@
     // independent of the chart's selected time window.
     const latest = cachedObservations.filter(isDisplayableObservation).filter(item => {
       const date = parseDate(item);
-      const raw = Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
+      const raw = Number(item.rawAdc ?? item.raw_adc ?? item.rawValue);
       return date && Number.isFinite(raw) && raw >= 0 && raw <= 1023 && matchesLocation(item);
     }).sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime()).slice(-1)[0] || null;
-    const rawOf = item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc);
+    const rawOf = item => Number(item.rawAdc ?? item.raw_adc ?? item.rawValue);
     const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=String(value); };
     setText("liveLatestValue", latest ? rawOf(latest) + " ADC" : "—");
     setText("liveLatestTime", latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No saved reading yet");
@@ -600,7 +608,7 @@
           const device = cachedDevices.find(item => item.id === observation.deviceId || item.deviceId === observation.deviceId);
           const location = cachedLocations.find(item => item.id === observation.locationId) ||
             (device ? cachedLocations.find(item => item.id === device.locationId) : null);
-          const raw = observation.rawValue ?? observation.rawAdc ?? observation.raw_adc;
+          const raw = observation.rawAdc ?? observation.raw_adc ?? observation.rawValue;
           const row = document.createElement("article");
           row.className = "dashboard-record";
           const main = document.createElement("div");
@@ -788,7 +796,7 @@
           .filter(item => roomDevices.some(device => observationMatchesDevice(item, device) ||
             sameLocationId(item.locationId, roomNumber)))
           .sort((a, b) => timestampOf(b) - timestampOf(a))[0] || null;
-        const rawValue = record && (record.rawValue ?? record.rawAdc ?? record.raw_adc);
+        const rawValue = record && (record.rawAdc ?? record.raw_adc ?? record.rawValue);
         const raw = rawValue === undefined || rawValue === null ? NaN : Number(rawValue);
         const valid = Number.isFinite(raw) && raw >= 0 && raw <= 1023;
         const onlineCount = roomDevices.filter(device => getDeviceHeartbeatState(device).online).length;
@@ -917,7 +925,7 @@
       ["Location status", liveState.label],
       ["Registered sensors", String(devices.length)],
       ["Sensor status", isRecent ? onlineDeviceCount + " active · sending readings" : devices.length ? "Offline · no recent readings" : "No sensor assigned"],
-      ["Latest raw reading", latestObservation ? String(latestObservation.rawValue ?? latestObservation.rawAdc ?? latestObservation.raw_adc ?? "—") + " ADC" : "—"]
+      ["Latest raw reading", latestObservation ? String(latestObservation.rawAdc ?? latestObservation.raw_adc ?? latestObservation.rawValue ?? "—") + " ADC" : "—"]
     ];
     summaryItems.forEach(([label,value]) => {
       const card = document.createElement("article");
@@ -955,7 +963,7 @@
         status.textContent = heartbeat.label;
         row.append(name,status);
         const meta = document.createElement("small");
-        const latestRaw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
+        const latestRaw = latest ? (latest.rawAdc ?? latest.raw_adc ?? latest.rawValue) : null;
         meta.textContent = (device.hardware || "Hardware not specified") + " · " + heartbeat.detail + " · Latest reading: " + (latestRaw === null || latestRaw === undefined ? "Not recorded" : latestRaw + " ADC") + " · " + (latest ? formatReadingTime(latest.timestamp || latest.createdAt) : "No timestamp");
         row.appendChild(meta);
         devicePanel.appendChild(row);
@@ -970,7 +978,7 @@
     const historyH = document.createElement("h2"); historyH.textContent = "Historical readings";
     const historyP = document.createElement("p"); historyP.textContent = "Saved raw ADC observations for this location";
     historyTitle.append(historyH,historyP); historyHeading.appendChild(historyTitle); historyPanel.appendChild(historyHeading);
-    const chartableObservations = historyObservations.filter(item => Number.isFinite(Number(item.rawValue ?? item.rawAdc ?? item.raw_adc)));
+    const chartableObservations = historyObservations.filter(item => Number.isFinite(Number(item.rawAdc ?? item.raw_adc ?? item.rawValue)));
     if (chartableObservations.length >= 2) {
       const chartWrap = document.createElement("div"); chartWrap.className = "location-history-chart";
       const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -978,7 +986,7 @@
       svg.setAttribute("aria-label","Historical raw ADC readings for " + (location.name || "this location"));
       const valid = chartableObservations.slice(0,30).reverse();
       if (valid.length >= 2) {
-        const values = valid.map(item => Number(item.rawValue ?? item.rawAdc ?? item.raw_adc));
+        const values = valid.map(item => Number(item.rawAdc ?? item.raw_adc ?? item.rawValue));
         const min = Math.min(...values), max = Math.max(...values), range = Math.max(1,max-min);
         const points = values.map((value,index) => {
           const x = 24 + index * (552 / Math.max(1,values.length-1));
@@ -1017,7 +1025,7 @@
     if (historyObservations.length) {
       historyObservations.slice(0,20).forEach(item => {
         const row = document.createElement("div"); row.className = "location-history-row";
-        const value = document.createElement("strong"); value.textContent = String(item.rawValue ?? item.rawAdc ?? item.raw_adc ?? "—") + " ADC";
+        const value = document.createElement("strong"); value.textContent = String(item.rawAdc ?? item.raw_adc ?? item.rawValue ?? "—") + " ADC";
         const date = document.createElement("span"); date.textContent = formatReadingTime(item.timestamp || item.createdAt);
         const device = devices.find(entry => entry.id === item.deviceId);
         const deviceLabel = document.createElement("small"); deviceLabel.textContent = device ? device.deviceId : "Unlinked device";
@@ -1393,7 +1401,7 @@
         const belongsToDevice = observationMatchesDevice(observation, device);
         const belongsToLocation = locationIdentifierMatches(observation.locationId, location);
         if (!belongsToDevice && !belongsToLocation) return false;
-        const raw = Number(observation.rawValue ?? observation.rawAdc ?? observation.raw_adc);
+        const raw = Number(observation.rawAdc ?? observation.raw_adc ?? observation.rawValue);
         if (!Number.isFinite(raw) || raw < 0 || raw > 1023) return false;
         const date = dashboardDate(observation.timestamp || observation.createdAt);
         return date && now - date.getTime() >= 0 && now - date.getTime() <= NM_HEARTBEAT_TIMEOUT_MS;
@@ -1422,7 +1430,7 @@
     devices.forEach(device => {
       const location = cachedLocations.find(item => deviceBelongsToLocation(device, item));
       const latest = cachedObservations.filter(isDisplayableObservation).find(item => item.deviceId === device.id || item.deviceId === device.deviceId);
-      const raw = latest ? (latest.rawValue ?? latest.rawAdc ?? latest.raw_adc) : null;
+      const raw = latest ? (latest.rawAdc ?? latest.raw_adc ?? latest.rawValue) : null;
       const timeValue = latest && (latest.timestamp || latest.createdAt);
       const readingDate = timeValue
         ? (typeof timeValue.toDate === "function" ? timeValue.toDate() : new Date(timeValue))
@@ -1533,7 +1541,7 @@
     visibleObservations.forEach(observation => {
       const location = cachedLocations.find(item => item.id === observation.locationId);
       const device = cachedDevices.find(item => item.id === observation.deviceId);
-      const raw = observation.rawValue ?? observation.rawAdc ?? observation.raw_adc;
+      const raw = observation.rawAdc ?? observation.raw_adc ?? observation.rawValue;
       const dateValue = observation.timestamp || observation.createdAt;
       list.appendChild(recordCard(
         location ? location.name : "Observation record",
