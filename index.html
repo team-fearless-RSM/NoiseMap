@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=clean-live-view-v1">
+  <link rel="stylesheet" href="css/style.css?v=live-controls-bottom-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -146,11 +146,6 @@
           <span class="live-monitor-connection is-waiting" id="liveMonitorConnection" role="status" aria-live="polite">Connecting to Firestore…</span>
         </div>
         <p class="live-monitor-disclaimer">This view displays observations received from registered physical sensors. Values are raw ADC (0–1023), not calibrated dB or dB(A).</p>
-        <div class="live-monitor-controls panel">
-          <div><label for="liveMonitorRange">Time range</label><select id="liveMonitorRange"><option value="24">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></div>
-          <div><label for="liveMonitorLocation">Monitoring location</label><select id="liveMonitorLocation"><option value="all">All locations</option></select></div>
-          <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
-        </div>
         <div class="live-monitor-kpis">
           <article class="stat-card"><div class="stat-top"><span>Latest sensor value</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="liveLatestValue">—</div><div class="stat-foot" id="liveLatestTime">Waiting for sensor data</div></article>
           <article class="stat-card"><div class="stat-top"><span>Reporting devices</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="liveReportingDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 60 seconds</div></article>
@@ -170,6 +165,11 @@
           <div class="panel-heading"><div><h2>Latest sensor observations</h2><p>Most recent physical sensor records</p></div></div>
           <div id="liveRealReadings" class="live-monitor-records"><p class="dashboard-empty-text">No physical sensor observations recorded yet.</p></div>
         </section>
+        <div class="live-monitor-controls live-monitor-controls-bottom panel">
+          <div><label for="liveMonitorRange">Time range</label><select id="liveMonitorRange"><option value="24">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></div>
+          <div><label for="liveMonitorLocation">Monitoring location</label><select id="liveMonitorLocation"><option value="all">All locations</option></select></div>
+          <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
+        </div>
       </section>
       <section class="page-content secondary-page" id="locations">
         <div class="eyebrow">WORKSPACE</div>
