@@ -1470,3 +1470,15 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 .live-data-feed-table td:nth-child(4){color:#55ead7;font-weight:700}
 .live-data-feed-note{margin:11px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:600px){.live-data-feed-panel{padding:14px}.live-data-feed-panel .panel-heading{align-items:flex-start;flex-direction:column}.live-data-feed-table{min-width:1050px}}
+
+
+/* Prominent raw ADC value for presentation and live demonstration. */
+.live-adc-feature{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 16px;padding:22px 24px;border:1px solid rgba(85,234,215,.28);border-radius:12px;background:linear-gradient(115deg,#102b40,#123d50 65%,#10505a);box-shadow:0 12px 28px rgba(0,0,0,.12)}
+.live-adc-feature-copy{min-width:0}
+.live-adc-eyebrow{display:block;margin-bottom:7px;color:#75e9db;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.live-adc-feature-copy h2{margin:0;color:#f4fbff;font:700 19px "Space Grotesk",sans-serif}
+.live-adc-feature-copy p{margin:6px 0 0;color:#b5cad6;font-size:11px;line-height:1.5}
+.live-adc-feature-reading{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
+.live-adc-feature-reading strong{color:#66f0dc;font:700 clamp(34px,5vw,54px) "DM Mono",monospace;line-height:1}
+.live-adc-feature-reading span{margin-top:8px;color:#c0d6df;font:10px "DM Mono",monospace;text-align:right}
+@media(max-width:600px){.live-adc-feature{align-items:flex-start;flex-direction:column;padding:18px}.live-adc-feature-reading{align-items:flex-start}.live-adc-feature-reading span{text-align:left}}
