@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=live-sensor-metrics-v1">
+  <link rel="stylesheet" href="css/style.css?v=latest-feed-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -171,6 +171,16 @@
         <section class="panel live-monitor-chart-panel">
           <div class="panel-heading"><div><h2>Sensor readings over time</h2><p id="liveChartSubtitle">Physical sensor readings · ADC 0–1023</p></div><span class="live-chart-key"><i></i> Saved sensor readings</span></div>
           <div class="live-chart-wrap" id="liveChartWrap"><p class="dashboard-empty-text">Waiting for saved sensor observations.</p></div>
+        </section>
+        <section class="panel live-data-feed-panel" aria-labelledby="liveDataFeedTitle">
+          <div class="panel-heading">
+            <div><h2 id="liveDataFeedTitle">Latest sensor data feed</h2><p>Latest 10 physical observations with their timestamps and sensor metrics</p></div>
+            <span class="live-metric-source" id="liveDataFeedStatus">Waiting for data</span>
+          </div>
+          <div id="liveDataFeed" class="live-data-feed-scroll" aria-live="polite">
+            <p class="dashboard-empty-text">Waiting for physical sensor observations.</p>
+          </div>
+          <p class="live-data-feed-note">Values are read from the observations already loaded from Firestore. Timestamps are displayed in India Standard Time with milliseconds. Raw ADC is not calibrated dB or dB(A).</p>
         </section>
 
         <section class="panel live-monitor-chart-panel">
@@ -355,6 +365,6 @@
   <script src="js/firebase.js"></script>
   <script src="js/audio-alerts.js"></script>
   <script src="js/export-csv.js"></script>
-  <script src="js/app.js?v=live-sensor-metrics-v1"></script>
+  <script src="js/app.js?v=latest-feed-v1"></script>
   </body>
 </html>
