@@ -387,8 +387,7 @@
       Math.floor(heartbeatAgeMs / 1000) + "s ago";
     setText("liveHeartbeatAge", latestHeartbeat ? heartbeatAgeText :
       relevantDevices.length ? "Awaiting first heartbeat" : "No registered devices");
-    setText("liveHeartbeatTime", latestHeartbeat ?
-      "Received " + formatReadingTime(latestHeartbeat.value) : "No heartbeat timestamp available");
+
     const connection = document.getElementById("liveMonitorConnection");
     if (connection && observationsConnectionReady) {
       connection.className = "live-monitor-connection " +
