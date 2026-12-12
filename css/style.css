@@ -1503,3 +1503,183 @@ button:hover,.signout-button:hover,.team-login-button:hover,
 .partner-logos{display:flex;align-items:center;gap:12px;padding:0 10px 16px}
 .partner-logos img{display:block;width:calc(50% - 6px);height:34px;object-fit:contain;max-width:88px;opacity:.94}
 @media(max-width:700px){.partner-logos{padding-bottom:14px}}
+
+
+/* RESTORE THE PREVIOUS CLEAN LIGHT DASHBOARD THEME.
+   Visual-only overrides: Firebase, sensor rendering and app logic are untouched. */
+:root {
+  color-scheme: light;
+  --navy:#102a43;
+  --navy2:#183b56;
+  --teal:#16a899;
+  --teal-dark:#0d887d;
+  --ink:#172b3a;
+  --muted:#718096;
+  --line:#e8edf1;
+  --bg:#f5f7f9;
+  --white:#fff;
+  --shadow:0 8px 28px rgba(16,42,67,.045);
+}
+html, body {
+  background:var(--bg)!important;
+  color:var(--ink)!important;
+  font-family:"DM Sans",sans-serif!important;
+}
+body:before { display:none!important; }
+.sidebar {
+  background:var(--navy)!important;
+  border-right:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.brand-mark {
+  background:#1bb5a5!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+.brand strong { color:#fff!important; }
+.brand small,.team-card small { color:#9fb4c5!important; }
+.side-label { color:#7790a4!important; }
+.nav-link {
+  color:#b6c7d4!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+.nav-link:hover,.nav-link.active {
+  color:#fff!important;
+  background:#21465e!important;
+}
+.nav-link.active { box-shadow:inset 3px 0 #28c2ae!important; }
+.nav-link span { color:inherit!important; }
+.sidebar-bottom { border-color:#29475d!important; }
+.team-avatar,.top-avatar {
+  color:#087c72!important;
+  background:#d8f5ef!important;
+  box-shadow:none!important;
+}
+.sidebar-bottom p { color:#9fb4c5!important; }
+.sidebar-bottom p b { color:#d5f8f0!important; }
+.topbar {
+  background:#fff!important;
+  border-bottom:1px solid var(--line)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.breadcrumb { color:#8492a0!important; }
+.breadcrumb strong { color:#263d4e!important; }
+.breadcrumb span { color:#c1cbd3!important; }
+.topbar-right { color:#718096!important; }
+.status-dot {
+  background:#1bb59f!important;
+  box-shadow:0 0 0 3px #e1f7f2!important;
+}
+h1,h2,h3 { color:#152f42!important; text-shadow:none!important; }
+h1 { font-family:"Manrope",sans-serif!important; font-size:30px!important; letter-spacing:-1.1px!important; }
+h2 { color:#20394b!important; }
+.eyebrow { color:var(--teal-dark)!important; }
+.intro { color:var(--muted)!important; }
+.date-chip {
+  color:#647787!important;
+  background:#fff!important;
+  border:1px solid var(--line)!important;
+  border-radius:7px!important;
+}
+.stat-card,.panel,.auth-card,.firestore-location-card,
+.location-detail-stat,.location-range-controls,.location-history-chart,
+.live-test-panel,.sensor-simulator,.analytics-comparison,
+.dashboard-location-link,.location-detail-device {
+  color:var(--ink)!important;
+  background:#fff!important;
+  border:1px solid var(--line)!important;
+  border-radius:10px!important;
+  box-shadow:var(--shadow)!important;
+}
+.stat-card { padding:17px 18px 15px!important; }
+.stat-card:after { display:none!important; }
+.stat-top,.panel-heading p,.chart-legend,.chart-xlabels { color:#6e7f8c!important; }
+.stat-value { color:#1a3548!important; text-shadow:none!important; }
+.stat-foot { color:#9aa7b1!important; }
+.panel { padding:19px 20px!important; }
+.panel-heading h2 { color:#20394b!important; }
+.stat-icon.teal,.teal { background:#e4f6f2!important;color:#0c9a8a!important; }
+.stat-icon.blue,.blue { background:#eaf1fc!important;color:#477cc5!important; }
+.stat-icon.violet,.violet { background:#f0edfc!important;color:#8472c8!important; }
+.stat-icon.amber,.amber { background:#fff4e4!important;color:#d39436!important; }
+.notice,.about-note,.empty-icon,.pill,.table-tag,
+.location-row .loc-state,.analytics-bar-track {
+  color:#718592!important;
+  background:#f0f5f7!important;
+  border-color:var(--line)!important;
+}
+.notice { background:#eef8f7!important;border-color:#d7efeb!important; }
+.notice strong { color:#176e68!important; }
+.notice p { color:#54827e!important; }
+.location-row,.action-item,.location-detail-device,.location-history-row,
+td,th { border-color:#edf1f4!important; }
+.location-row strong,.action-item strong,.location-detail-device strong,
+.location-history-row strong,.location-detail-stat strong,
+.stat-value,.panel-heading h2,.empty-panel h2,.about-panel h2 { color:#20394b!important; }
+.location-row small,.action-item small,.location-detail-device small,
+.location-history-row span,.location-history-row small,
+.location-detail-stat span,.location-detail-note { color:#718096!important; }
+.loc-pin,.empty-icon { color:#179d8c!important;background:#e5f6f1!important;border-color:#e5f6f1!important; }
+.text-link,.footer a { color:var(--teal-dark)!important; }
+.footer,.empty-panel p,.about-panel>p { color:#718096!important; }
+.location-form,.alert-test-form,.record-form {
+  background:#fff!important;border-color:var(--line)!important;
+}
+.location-form label,.alert-test-form label,.record-form label,.sensor-simulator label { color:#41596a!important; }
+.location-form input,.location-form textarea,.location-form select,
+.alert-test-form input,.alert-test-form select,.record-form input,.record-form textarea,.record-form select,
+.live-monitor-controls select,.sensor-simulator select,
+.auth-card input {
+  color:var(--ink)!important;background:#fff!important;border:1px solid #dce5ea!important;
+}
+.location-submit,.auth-submit,.location-delete-button {
+  color:#fff!important;background:var(--teal-dark)!important;border:0!important;
+}
+.staff-alert-card { color:#263d4e!important;background:#fff8eb!important;border:1px solid #f0dfc4!important; }
+.staff-alert-top h3 { color:#6e4b20!important; }
+.staff-alert-top p,.staff-alert-detail { color:#718096!important; }
+.staff-alert-status { color:#9a6425!important;background:#fff0d8!important; }
+.device-monitoring-heading h2,.device-monitor-card h3 { color:#20394b!important; }
+.device-monitoring-heading p,.device-monitor-meta,.device-monitor-footnote { color:#718096!important; }
+.device-monitor-stat { background:#f5f8fa!important;border:1px solid var(--line)!important; }
+.device-monitor-stat span { color:#718096!important; }
+.device-monitor-stat strong { color:#20394b!important; }
+.device-monitor-card { background:#fff!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important; }
+.device-monitor-reading { color:var(--teal-dark)!important;text-shadow:none!important; }
+.device-monitor-status.is-online { color:#087a68!important;background:#e5f7f1!important; }
+.device-monitor-status.is-offline { color:#9a6425!important;background:#fff4df!important; }
+.live-monitor-connection,.live-chart-key { color:var(--teal-dark)!important; }
+.live-adc-feature {
+  background:linear-gradient(115deg,#102b40,#123d50 65%,#10505a)!important;
+}
+.live-data-feed-table th { background:#10263a!important;color:#a9c2d4!important; }
+.live-data-feed-table td { color:#344c5c!important; }
+.auth-screen {
+  background:radial-gradient(circle at 15% 15%,rgba(22,168,153,.13),transparent 34%),linear-gradient(135deg,#f5f8fa,#edf3f6)!important;
+}
+.auth-card { background:#fff!important;color:var(--ink)!important; }
+.auth-brand,.auth-brand strong,.auth-card h1 { color:var(--ink)!important; }
+.auth-brand small,.auth-intro,.auth-foot,.auth-card label { color:#718096!important; }
+.auth-foot { border-color:var(--line)!important; }
+.auth-message { color:#b42318!important; }
+.welcome-row {
+  background:linear-gradient(120deg,#eaf7f5,#f5f8fa)!important;
+  border:1px solid #d7efeb!important;
+  box-shadow:none!important;
+  border-radius:12px!important;
+}
+.welcome-row:after { display:none!important; }
+.welcome-row h1 { color:#152f42!important; }
+.welcome-row .intro { color:#718096!important; }
+.welcome-row .eyebrow { color:var(--teal-dark)!important; }
+@media(prefers-reduced-motion:reduce) {
+  .page-content:target,.page-content:target *,.brand-mark,.status-dot,
+  .live-monitor-connection.is-online:before { animation:none!important; }
+}
+/* Homepage must render even when the URL has no hash. */
+body:not(:has(.secondary-page:target)) #overview { display:block!important; }
