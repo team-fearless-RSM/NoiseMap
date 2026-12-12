@@ -1865,3 +1865,60 @@ body:not(:has(.secondary-page:target)) #overview { display:block!important; }
 :root[data-theme="dark"] .live-data-feed-table th { background:#091b2b!important; color:#b9d0dd!important; }
 :root[data-theme="dark"] .live-data-feed-table td { color:#d5e4ed!important; }
 :root[data-theme="dark"] .theme-toggle { background:#17364a!important; color:#e8f2f8!important; border-color:rgba(150,190,210,.3)!important; }
+
+
+/* DEVICE STATUS BADGE: keep Online/Offline unmistakable on every theme. */
+.device-monitor-card .device-monitor-card-top {
+  align-items:center!important;
+  flex-wrap:nowrap!important;
+  min-width:0;
+}
+.device-monitor-card .device-monitor-card-top h3 {
+  min-width:0;
+  flex:1 1 auto;
+  margin:0!important;
+}
+.device-monitor-card .device-monitor-status {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  flex:0 0 auto!important;
+  min-height:26px;
+  padding:6px 11px!important;
+  border-radius:999px!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.25px;
+  line-height:1!important;
+  white-space:nowrap!important;
+  text-shadow:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+.device-monitor-card .device-monitor-status.is-online {
+  color:#075b49!important;
+  background:#c9f7e8!important;
+  border:1px solid #68d8b5!important;
+}
+.device-monitor-card .device-monitor-status.is-online::before {
+  content:"";
+  width:7px;height:7px;flex:0 0 7px;border-radius:50%;
+  background:#07966d;box-shadow:0 0 0 3px rgba(7,150,109,.14);
+}
+.device-monitor-card .device-monitor-status.is-offline {
+  color:#854510!important;
+  background:#ffedcf!important;
+  border:1px solid #efc17d!important;
+}
+.device-monitor-card .device-monitor-status.is-offline::before {
+  content:"";
+  width:7px;height:7px;flex:0 0 7px;border-radius:50%;
+  background:#c47a20;
+}
+:root[data-theme="dark"] .device-monitor-card .device-monitor-status.is-online {
+  color:#063d32!important;background:#a9f2d9!important;border-color:#57d9b2!important;
+}
+:root[data-theme="dark"] .device-monitor-card .device-monitor-status.is-offline {
+  color:#542b08!important;background:#ffe0b0!important;border-color:#eab56b!important;
+}
