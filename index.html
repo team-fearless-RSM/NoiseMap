@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=restore-light-v1">
+  <link rel="stylesheet" href="css/style.css?v=theme-toggle-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -71,7 +71,7 @@
       <header class="topbar">
         <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
         <div class="breadcrumb">Workspace <span>/</span> <strong id="pageName">Overview</strong></div>
-        <div class="topbar-right"><span class="status-dot"></span><span id="signedInEmail">Public view</span><a class="team-login-button" href="#live-monitoring" style="text-decoration:none" aria-label="Open live monitoring">Live Monitoring</a><button class="team-login-button" id="teamSignInButton" type="button">Team sign in</button><button class="signout-button" id="signOutButton" type="button" hidden>Sign out</button><span class="top-avatar">TF</span></div>
+        <div class="topbar-right"><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">☾ Dark mode</button><span class="status-dot"></span><span id="signedInEmail">Public view</span><a class="team-login-button" href="#live-monitoring" style="text-decoration:none" aria-label="Open live monitoring">Live Monitoring</a><button class="team-login-button" id="teamSignInButton" type="button">Team sign in</button><button class="signout-button" id="signOutButton" type="button" hidden>Sign out</button><span class="top-avatar">TF</span></div>
       </header>
 
       <section class="page-content" id="overview">
