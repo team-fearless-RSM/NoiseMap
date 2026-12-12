@@ -1793,6 +1793,26 @@
     });
   }
 
+  // Persistent light/dark appearance preference (visual-only; no Firebase changes).
+  const themeToggle = document.getElementById("themeToggle");
+  const savedTheme = (() => { try { return localStorage.getItem("noisemap-theme"); } catch (_) { return null; } })();
+  function applyTheme(theme) {
+    const dark = theme === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    if (themeToggle) {
+      themeToggle.textContent = dark ? "☀ Light mode" : "☾ Dark mode";
+      themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+    }
+  }
+  applyTheme(savedTheme === "dark" ? "dark" : "light");
+  if (themeToggle) themeToggle.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try { localStorage.setItem("noisemap-theme", nextTheme); } catch (_) {}
+  });
+
   const dateLabel = document.getElementById("todayLabel");
   if (dateLabel) {
     dateLabel.textContent = new Intl.DateTimeFormat("en-IN", {
