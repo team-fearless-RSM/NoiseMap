@@ -1683,3 +1683,98 @@ td,th { border-color:#edf1f4!important; }
 }
 /* Homepage must render even when the URL has no hash. */
 body:not(:has(.secondary-page:target)) #overview { display:block!important; }
+
+
+
+/* User-selectable dark theme. Light remains the default; theme changes are visual only. */
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --navy:#071827; --navy2:#0b2235; --ink:#e8f2f8; --muted:#a8bdca;
+  --line:rgba(150,190,210,.18); --bg:#071522; --white:#102235;
+  --shadow:0 12px 32px rgba(0,0,0,.24);
+}
+:root[data-theme="dark"] html,
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-shell { background:#071522!important; color:#e8f2f8!important; }
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .firestore-location-card,
+:root[data-theme="dark"] .location-detail-stat,
+:root[data-theme="dark"] .location-range-controls,
+:root[data-theme="dark"] .location-history-chart,
+:root[data-theme="dark"] .live-test-panel,
+:root[data-theme="dark"] .sensor-simulator,
+:root[data-theme="dark"] .analytics-comparison,
+:root[data-theme="dark"] .dashboard-location-link,
+:root[data-theme="dark"] .location-detail-device,
+:root[data-theme="dark"] .location-form,
+:root[data-theme="dark"] .alert-test-form,
+:root[data-theme="dark"] .record-form { background:#102235!important; color:#e8f2f8!important; border-color:rgba(150,190,210,.18)!important; box-shadow:0 12px 32px rgba(0,0,0,.2)!important; }
+:root[data-theme="dark"] .topbar { border-bottom-color:rgba(150,190,210,.18)!important; }
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .stat-value,
+:root[data-theme="dark"] .welcome-row h1,
+:root[data-theme="dark"] .location-row strong,
+:root[data-theme="dark"] .action-item strong,
+:root[data-theme="dark"] .device-monitoring-heading h2,
+:root[data-theme="dark"] .device-monitor-card h3,
+:root[data-theme="dark"] .device-monitor-stat strong,
+:root[data-theme="dark"] .empty-panel h2,
+:root[data-theme="dark"] .about-panel h2 { color:#e8f2f8!important; }
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] .intro,
+:root[data-theme="dark"] .stat-top,
+:root[data-theme="dark"] .stat-foot,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .breadcrumb,
+:root[data-theme="dark"] .breadcrumb strong,
+:root[data-theme="dark"] .topbar-right,
+:root[data-theme="dark"] .location-row small,
+:root[data-theme="dark"] .action-item small,
+:root[data-theme="dark"] .device-monitor-meta,
+:root[data-theme="dark"] .device-monitor-footnote,
+:root[data-theme="dark"] .empty-panel p,
+:root[data-theme="dark"] .about-panel>p,
+:root[data-theme="dark"] .footer { color:#a8bdca!important; }
+:root[data-theme="dark"] .date-chip,
+:root[data-theme="dark"] .location-form input,
+:root[data-theme="dark"] .location-form textarea,
+:root[data-theme="dark"] .location-form select,
+:root[data-theme="dark"] .alert-test-form input,
+:root[data-theme="dark"] .alert-test-form select,
+:root[data-theme="dark"] .record-form input,
+:root[data-theme="dark"] .record-form textarea,
+:root[data-theme="dark"] .record-form select,
+:root[data-theme="dark"] .live-monitor-controls select,
+:root[data-theme="dark"] .sensor-simulator select,
+:root[data-theme="dark"] .auth-card input { background:#0a1b2b!important; color:#e8f2f8!important; border-color:rgba(150,190,210,.28)!important; }
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] td { color:#c3d4df!important; border-color:rgba(150,190,210,.16)!important; }
+:root[data-theme="dark"] .welcome-row { background:linear-gradient(120deg,#102d3a,#102235)!important; border-color:rgba(85,234,215,.2)!important; }
+:root[data-theme="dark"] .notice,
+:root[data-theme="dark"] .about-note,
+:root[data-theme="dark"] .pill,
+:root[data-theme="dark"] .table-tag,
+:root[data-theme="dark"] .loc-state,
+:root[data-theme="dark"] .device-monitor-stat,
+:root[data-theme="dark"] .simulation-room-card { background:#142b3d!important; color:#c3d4df!important; border-color:rgba(150,190,210,.18)!important; }
+:root[data-theme="dark"] .location-row,
+:root[data-theme="dark"] .action-item,
+:root[data-theme="dark"] .location-detail-device,
+:root[data-theme="dark"] .location-history-row { border-color:rgba(150,190,210,.16)!important; }
+:root[data-theme="dark"] .auth-screen { background:radial-gradient(circle at 15% 15%,rgba(22,168,153,.12),transparent 34%),#071522!important; }
+:root[data-theme="dark"] .auth-brand,
+:root[data-theme="dark"] .auth-brand strong,
+:root[data-theme="dark"] .auth-card h1 { color:#e8f2f8!important; }
+:root[data-theme="dark"] .auth-intro,
+:root[data-theme="dark"] .auth-foot,
+:root[data-theme="dark"] .auth-card label { color:#a8bdca!important; }
+:root[data-theme="dark"] .theme-toggle { color:#e8f2f8!important; background:#17364a!important; border-color:rgba(150,190,210,.25)!important; }
+.theme-toggle { border:1px solid #dce5ea; border-radius:7px; padding:7px 10px; background:#f5f8fa; color:#294354; font:600 10px "DM Sans",sans-serif; cursor:pointer; white-space:nowrap; }
+.theme-toggle:hover { filter:brightness(.97); }
+@media(max-width:700px) { .topbar { padding-left:14px; padding-right:14px; } .topbar-right { gap:6px; } .theme-toggle { padding:7px 8px; font-size:9px; } }
