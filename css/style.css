@@ -2251,3 +2251,56 @@ html,body,.app-shell,.main-area { background:#f4f7fc!important; }
 :root[data-theme="light"] {
   color-scheme:light;
 }
+
+
+/* Dashboard heading and date chip alignment */
+#overview .welcome-row {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:20px!important;
+}
+#overview .welcome-row > div:first-child {
+  flex:1 1 auto;
+  min-width:0;
+}
+#overview .welcome-row .eyebrow {
+  line-height:1.5;
+  margin-bottom:4px;
+}
+#overview .welcome-row h1 {
+  line-height:1.2;
+  margin:6px 0 7px!important;
+}
+#overview .welcome-row .intro {
+  line-height:1.55;
+}
+#overview .date-chip {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  flex:0 0 auto!important;
+  min-height:40px;
+  padding:9px 14px!important;
+  line-height:1.35!important;
+  text-align:center!important;
+  vertical-align:middle;
+}
+#overview .date-chip span:first-child {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  margin:0!important;
+  line-height:1;
+}
+@media(max-width:700px) {
+  #overview .welcome-row {
+    align-items:flex-start!important;
+    gap:12px!important;
+  }
+  #overview .date-chip {
+    align-self:flex-start!important;
+    min-height:36px;
+  }
+}
