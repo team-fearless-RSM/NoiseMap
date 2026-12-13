@@ -29,6 +29,7 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       updateAlertStatus: async () => { throw new Error("Firebase is not configured yet."); },
       deleteAlert: async () => { throw new Error("Firebase is not configured yet."); },
       addLocation: async () => { throw new Error("Firebase is not configured yet."); },
+      updateLocationCoordinates: async () => { throw new Error("Firebase is not configured yet."); },
       deleteLocation: async () => { throw new Error("Firebase is not configured yet."); },
       addDevice: async () => { throw new Error("Firebase is not configured yet."); },
       deleteDevice: async () => { throw new Error("Firebase is not configured yet."); },
@@ -168,6 +169,18 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdBy: auth.currentUser.uid
     }),
+    updateLocationCoordinates: (locationId, latitude, longitude) => {
+      if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        throw new Error("Valid latitude and longitude are required.");
+      }
+      return db.collection("locations").doc(locationId).update({
+        latitude, longitude,
+        coordinatesUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        coordinatesUpdatedBy: auth.currentUser.uid
+      });
+    },
     subscribeDevices: (onData, onError) => db.collection("devices")
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
     deleteDevice: deviceId => {
