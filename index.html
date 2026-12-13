@@ -21,7 +21,6 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=centered-dashboard-hero-v1">
-  <link rel="stylesheet" href="css/pune-region.css?v=pune-regional-v1">
   <link rel="stylesheet" href="css/evidence-library.css?v=evidence-library-v1">
 </head>
 <body>
@@ -53,7 +52,6 @@
       <nav class="nav-list" aria-label="Main navigation">
         <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Dashboard</a>
         <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
-        <a class="nav-link" href="#pune-region" data-page="pune-region"><span aria-hidden="true">⌖</span> Pune Region</a>
         <a class="nav-link" href="#evidence-library" data-page="evidence-library"><span aria-hidden="true">▤</span> Evidence Library</a>
         <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
         <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"><span aria-hidden="true">!</span> Staffroom Alerts</a>
@@ -174,31 +172,6 @@
           <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
         </div>
       </section>
-
-      <section class="page-content secondary-page" id="pune-region">
-        <div class="pune-region-hero">
-          <div><div class="eyebrow">NOISEMAP · REGIONAL IMPLEMENTATION</div><h1>NoiseMap Pune</h1><p>A regional planning and monitoring workspace connecting proposed monitoring sites, verified environmental measurements, community activity observations and institutional follow-up.</p></div>
-          <span class="pune-region-tag">90-DAY PILOT · PROPOSED</span>
-        </div>
-        <div class="pune-region-stats">
-          <article class="pune-region-stat"><span>Candidate monitoring sites</span><strong id="puneSiteCount">10</strong></article>
-          <article class="pune-region-stat"><span>Planning zones</span><strong id="puneZoneCount">6</strong></article>
-          <article class="pune-region-stat"><span>Installed regional stations</span><strong>0</strong></article>
-        </div>
-        <div class="pune-region-notice"><strong>Planning status:</strong> Sites shown here are candidate locations only. They are not confirmed installations, live readings or verified noise hotspots. Existing MPCB station status and site permissions must be confirmed before deployment.</div>
-        <div class="pune-region-section-heading"><div><h2>Regional site registry</h2><p>Proposed coverage across central, east, west, north-east, north-west and south Pune.</p></div></div>
-        <p class="pune-region-source" id="puneRegistryStatus" role="status">Loading regional site registry…</p>
-        <div class="pune-site-grid" id="puneSiteGrid" aria-live="polite"></div>
-        <div class="panel about-panel" style="margin-top:18px">
-          <h2>Measurement categories</h2>
-          <p><strong>Official published data:</strong> Reports published by MPCB/CPCB, shown with source and measurement date.</p>
-          <p><strong>Calibrated pilot measurements:</strong> Readings from suitable calibrated sound-level instruments, with measurement period and instrument metadata.</p>
-          <p><strong>Community activity observations:</strong> Raw ADC/comparator readings from low-cost prototypes such as LM393. These are not dB(A) and cannot establish statutory exceedance.</p>
-          <p><strong>Citizen concerns:</strong> Voluntary reports that require review and are not automatically statutory complaints.</p>
-        </div>
-        <p class="pune-region-source">Regional registry source: local planning baseline until records are entered in Firestore <code>regionalSites</code>. Do not interpret candidate-site cards as official monitoring records.</p>
-      </section>
-
 
       <section class="page-content secondary-page" id="evidence-library">
         <div class="evidence-hero">
@@ -398,7 +371,6 @@
   <script src="js/audio-alerts.js"></script>
   <script src="js/export-csv.js"></script>
   <script src="js/app.js?v=interactive-maps-v1"></script>
-  <script src="js/pune-region.js?v=pune-regional-v1"></script>
   <script src="js/evidence-library.js?v=evidence-library-v1"></script>
   </body>
 </html>
