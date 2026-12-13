@@ -20,7 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=dashboard-date-align-v1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css?v=interactive-maps-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -51,6 +52,7 @@
       <nav class="nav-list" aria-label="Main navigation">
         <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Dashboard</a>
         <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
+        <a class="nav-link" href="#explore-map" data-page="explore-map"><span aria-hidden="true">⌖</span> Explore Map</a>
         <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
         <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"><span aria-hidden="true">!</span> Staffroom Alerts</a>
         <a class="nav-link" href="#devices" data-page="devices"><span aria-hidden="true">▣</span> Devices</a>
@@ -170,6 +172,56 @@
           <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
         </div>
       </section>
+
+      <section class="page-content secondary-page" id="explore-map">
+        <div class="eyebrow">NOISEMAP · INTERACTIVE EXPLORER</div>
+        <div class="map-page-heading">
+          <div><h1>Explore NoiseMap</h1><p class="intro">Explore school monitoring points and geographically mapped community locations.</p></div>
+          <span class="map-data-live" id="mapDataStatus">Connecting to live records…</span>
+        </div>
+        <div class="map-kpi-row">
+          <article class="map-kpi"><span>Registered locations</span><strong id="mapLocationCount">0</strong></article>
+          <article class="map-kpi"><span>Online sensors</span><strong id="mapOnlineCount">0</strong></article>
+          <article class="map-kpi"><span>Locations on Pune map</span><strong id="mapGeoCount">0</strong></article>
+        </div>
+        <div class="map-view-switch" role="tablist" aria-label="Map view">
+          <button class="map-view-tab is-active" type="button" data-map-view="campus" role="tab" aria-selected="true">School campus</button>
+          <button class="map-view-tab" type="button" data-map-view="pune" role="tab" aria-selected="false">Pune geographical map</button>
+        </div>
+        <section class="map-view-panel" id="campusMapView" role="tabpanel">
+          <div class="panel map-panel">
+            <div class="panel-heading"><div><h2>School campus monitoring</h2><p>Live classroom readings and heartbeat status from registered devices.</p></div><span class="map-panel-tag">SCHEMATIC CAMPUS VIEW</span></div>
+            <p class="map-disclaimer">Room positions are a visual index, not a surveyed architectural floorplan. Readings are raw ADC / relative activity, not calibrated dB(A).</p>
+            <div id="exploreCampusFloorplan"><p class="floorplan-empty">Waiting for campus records…</p></div>
+            <div class="map-legend"><span><i class="legend-dot online"></i> Online sensor</span><span><i class="legend-dot offline"></i> Offline / no live sensor</span><span><i class="legend-dot planned"></i> Planned</span></div>
+          </div>
+        </section>
+        <section class="map-view-panel" id="puneMapView" role="tabpanel" hidden>
+          <div class="pune-map-layout">
+            <div class="panel pune-map-panel">
+              <div class="panel-heading"><div><h2>Pune monitoring network</h2><p>Only locations with saved latitude and longitude appear as map markers.</p></div><span class="map-panel-tag">OPENSTREETMAP</span></div>
+              <div id="puneNoiseMap" class="pune-noise-map" aria-label="Interactive map of Pune monitoring locations"></div>
+              <p class="map-disclaimer">Map pins represent registered monitoring locations, not continuous city-wide measurements. OpenStreetMap map tiles require an internet connection.</p>
+            </div>
+            <aside class="panel map-location-sidebar">
+              <div class="panel-heading"><div><h2>Monitoring locations</h2><p>Choose a location to inspect its map position.</p></div></div>
+              <div id="puneMapLocationList" class="pune-map-location-list"><p class="dashboard-empty-text">Loading location records…</p></div>
+            </aside>
+          </div>
+        </section>
+        <form class="panel map-coordinate-form" id="mapCoordinateForm" data-team-only="true" hidden>
+          <div class="panel-heading"><div><h2>Add or update map coordinates</h2><p>Authorised team members can pin an existing monitoring location on the Pune map.</p></div></div>
+          <div class="map-coordinate-fields">
+            <label>Monitoring location<select id="mapCoordinateLocation" required><option value="">Select a location</option></select></label>
+            <label>Latitude<input id="mapLatitude" type="number" min="-90" max="90" step="any" placeholder="e.g. 18.52" required></label>
+            <label>Longitude<input id="mapLongitude" type="number" min="-180" max="180" step="any" placeholder="e.g. 73.93" required></label>
+          </div>
+          <p class="map-coordinate-help">Enter coordinates from a verified map pin. Do not guess a sensor's exact position.</p>
+          <button class="location-submit" id="saveMapCoordinates" type="submit">Save map coordinates</button>
+          <p class="location-form-message" id="mapCoordinateMessage" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
       <section class="page-content secondary-page" id="locations">
         <div class="eyebrow">WORKSPACE</div>
         <h1>Locations</h1>
@@ -343,6 +395,7 @@
   <script src="js/firebase.js"></script>
   <script src="js/audio-alerts.js"></script>
   <script src="js/export-csv.js"></script>
-  <script src="js/app.js?v=latest-feed-v2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/app.js?v=interactive-maps-v1"></script>
   </body>
 </html>
