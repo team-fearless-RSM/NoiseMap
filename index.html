@@ -22,6 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=centered-dashboard-hero-v1">
   <link rel="stylesheet" href="css/pune-region.css?v=pune-regional-v1">
+  <link rel="stylesheet" href="css/evidence-library.css?v=evidence-library-v1">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" hidden aria-labelledby="loginTitle">
@@ -53,6 +54,7 @@
         <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Dashboard</a>
         <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
         <a class="nav-link" href="#pune-region" data-page="pune-region"><span aria-hidden="true">⌖</span> Pune Region</a>
+        <a class="nav-link" href="#evidence-library" data-page="evidence-library"><span aria-hidden="true">▤</span> Evidence Library</a>
         <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
         <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"><span aria-hidden="true">!</span> Staffroom Alerts</a>
         <a class="nav-link" href="#devices" data-page="devices"><span aria-hidden="true">▣</span> Devices</a>
@@ -195,6 +197,31 @@
           <p><strong>Citizen concerns:</strong> Voluntary reports that require review and are not automatically statutory complaints.</p>
         </div>
         <p class="pune-region-source">Regional registry source: local planning baseline until records are entered in Firestore <code>regionalSites</code>. Do not interpret candidate-site cards as official monitoring records.</p>
+      </section>
+
+
+      <section class="page-content secondary-page" id="evidence-library">
+        <div class="evidence-hero">
+          <div><div class="eyebrow">NOISEMAP · RESEARCH & PUBLIC IMPACT</div><h1>Noise Pollution Evidence &amp; Public Impact</h1><p>Published reports, official statements and documented observations explaining why environmental noise matters to Pune's communities.</p></div>
+          <span class="evidence-hero-tag">SOURCE-BASED LIBRARY</span>
+        </div>
+        <div class="evidence-intro-note"><strong>Evidence integrity:</strong> News reports, expert observations, official statistics and measured noise data are different evidence types. A complaint is not proof of a statutory violation, and a reported clinical observation is not a population-level medical study.</div>
+        <div class="evidence-summary-grid">
+          <article class="evidence-summary-card"><span>Published records</span><strong id="evidenceTotal">—</strong></article>
+          <article class="evidence-summary-card"><span>Pune-specific records</span><strong id="evidencePuneTotal">—</strong></article>
+          <article class="evidence-summary-card"><span>Official / institutional sources</span><strong id="evidenceOfficialTotal">—</strong></article>
+        </div>
+        <div class="evidence-controls">
+          <label for="evidenceSearch">Search evidence</label>
+          <input id="evidenceSearch" type="search" placeholder="Search headline, location, source or finding">
+          <label for="evidenceImpactFilter">Impact category</label>
+          <select id="evidenceImpactFilter"><option value="all">All impact categories</option><option value="Health">Health</option><option value="Hearing">Hearing</option><option value="Sleep">Sleep</option><option value="Public concern">Public concern</option><option value="Enforcement">Enforcement</option><option value="Environmental measurement">Environmental measurement</option></select>
+          <label for="evidenceTypeFilter">Evidence classification</label>
+          <select id="evidenceTypeFilter"><option value="all">All evidence types</option><option value="Official report">Official report</option><option value="Official statement">Official statement</option><option value="Expert observation">Expert observation</option><option value="News report">News report</option></select>
+        </div>
+        <div class="evidence-results-heading"><div><h2>Published evidence records</h2><p id="evidenceResultCount" role="status">Loading evidence records…</p></div></div>
+        <div class="evidence-card-grid" id="evidenceCardGrid" aria-live="polite"></div>
+        <div class="evidence-method-note"><h2>How to interpret this library</h2><ul><li><strong>Official report:</strong> A published government or institutional report containing data or findings.</li><li><strong>Official statement:</strong> Information attributed to a government department, statutory body or official.</li><li><strong>Expert observation:</strong> A clinical or technical observation attributed to a named professional.</li><li><strong>News report:</strong> Journalism reporting an event, public concern or statements from sources.</li></ul><p>Before formal submission, open each original source and verify its headline, publication date, figures and context. Keep the source URL with every exported or quoted statistic.</p></div>
       </section>
 
       <section class="page-content secondary-page" id="locations">
@@ -372,5 +399,6 @@
   <script src="js/export-csv.js"></script>
   <script src="js/app.js?v=interactive-maps-v1"></script>
   <script src="js/pune-region.js?v=pune-regional-v1"></script>
+  <script src="js/evidence-library.js?v=evidence-library-v1"></script>
   </body>
 </html>
