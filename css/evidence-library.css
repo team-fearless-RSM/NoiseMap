@@ -1,0 +1,35 @@
+/* NoiseMap evidence library */
+.evidence-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:27px 29px;margin:18px 0 17px;border:1px solid rgba(116,181,201,.22);border-radius:18px;background:linear-gradient(125deg,#102c43 0%,#123d4a 58%,#164d4a 100%);box-shadow:0 16px 38px rgba(0,0,0,.18)}
+.evidence-hero h1{font:800 clamp(24px,3.7vw,36px) Manrope,sans-serif;letter-spacing:-.04em;color:#f2f8fc;margin:8px 0}
+.evidence-hero p{max-width:720px;color:#c1d5df;font-size:13px;line-height:1.7;margin:0}
+.evidence-hero .eyebrow{color:#78d9ca}
+.evidence-hero-tag{flex:none;border:1px solid rgba(139,220,208,.3);background:rgba(10,24,36,.35);color:#a9eee1;border-radius:999px;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.08em}
+.evidence-intro-note{padding:14px 16px;margin:15px 0;border:1px solid rgba(91,174,190,.24);border-radius:12px;background:rgba(42,126,145,.09);color:#c5d9e3;font-size:12px;line-height:1.75}
+.evidence-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0 20px}
+.evidence-summary-card{padding:16px;border:1px solid var(--line);border-radius:13px;background:#102235}
+.evidence-summary-card span{display:block;color:#a8bdca;font-size:11px}
+.evidence-summary-card strong{display:block;color:#e8f2f8;font:800 26px Manrope,sans-serif;margin-top:6px}
+.evidence-controls{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(150px,1fr) minmax(150px,1fr);gap:9px 12px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:14px;background:#102235}
+.evidence-controls label{grid-row:1;color:#a8bdca;font-size:10px;font-weight:700}
+.evidence-controls input,.evidence-controls select{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid rgba(150,190,210,.25);border-radius:9px;background:#091b2b;color:#e8f2f8;font:inherit;font-size:12px}
+.evidence-results-heading{display:flex;justify-content:space-between;align-items:end;margin:25px 0 13px}
+.evidence-results-heading h2,.evidence-method-note h2{margin:0;color:#e8f2f8;font:700 17px Manrope,sans-serif}
+.evidence-results-heading p{margin:5px 0 0;color:#a8bdca;font-size:11px}
+.evidence-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.evidence-card{min-width:0;padding:17px;border:1px solid rgba(150,190,210,.18);border-radius:14px;background:#102235;box-shadow:0 7px 22px rgba(0,0,0,.12)}
+.evidence-card-top{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.evidence-pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;background:rgba(89,183,174,.12);color:#8fe0d4;font-size:9px;font-weight:700}
+.evidence-pill.type{background:rgba(110,151,190,.14);color:#b5d1e8}
+.evidence-card h3{margin:0 0 7px;color:#edf6fa;font:700 14px/1.45 Manrope,sans-serif}
+.evidence-meta{display:flex;flex-wrap:wrap;gap:6px 13px;margin:0 0 10px;color:#9db5c4;font-size:10px}
+.evidence-finding{margin:0 0 11px;color:#c5d6df;font-size:11px;line-height:1.7}
+.evidence-quote{padding:10px 12px;margin:0 0 12px;border-left:2px solid #42b8aa;background:rgba(6,20,31,.42);color:#d5e5ec;font-size:10px;line-height:1.65}
+.evidence-card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(150,190,210,.15)}
+.evidence-source{color:#91aabb;font-size:10px}
+.evidence-source-link{color:#7ddfd2;font-size:11px;font-weight:700;text-decoration:none}
+.evidence-source-link:hover{text-decoration:underline}
+.evidence-method-note{padding:18px;margin-top:20px;border:1px solid var(--line);border-radius:14px;background:#102235;color:#b7cbd6;font-size:11px;line-height:1.75}
+.evidence-method-note ul{padding-left:19px}
+.evidence-method-note p{margin-bottom:0}
+.evidence-empty{grid-column:1/-1;padding:24px;text-align:center;color:#a8bdca;border:1px dashed rgba(150,190,210,.25);border-radius:12px}
+@media(max-width:700px){.evidence-hero{display:block;padding:22px 19px}.evidence-hero-tag{display:inline-block;margin-top:15px}.evidence-summary-grid{grid-template-columns:1fr 1fr}.evidence-controls{grid-template-columns:1fr}.evidence-controls label{grid-row:auto;margin-top:4px}.evidence-card-grid{grid-template-columns:1fr}}
