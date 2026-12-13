@@ -2315,3 +2315,64 @@ h1,h2,h3,h4,.breadcrumb strong,.panel h2,.stat-card strong{color:#e8f2f8!importa
 input,select,textarea{background:#0b2235!important;color:#e8f2f8!important;border-color:rgba(150,190,210,.25)!important}
 .date-chip,.map-kpi{background:#102235!important;color:#c1d3df!important;border-color:rgba(150,190,210,.2)!important}
 .map-data-live,.map-panel-tag{background:#123d42!important;color:#7ce0d2!important}
+
+
+/* Centered dashboard hero card */
+#overview .welcome-row {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+  width:100%;
+  min-height:230px;
+  margin:0 0 24px!important;
+  padding:38px 28px!important;
+  text-align:center!important;
+  background:linear-gradient(135deg,#102b40 0%,#12394a 100%)!important;
+  border:1px solid rgba(93,190,183,.25)!important;
+  border-radius:20px!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.2)!important;
+}
+#overview .welcome-row > div:first-child {
+  width:100%;
+  flex:0 1 auto!important;
+  min-width:0;
+}
+#overview .welcome-row .eyebrow {
+  margin:0 0 10px!important;
+  color:#70d9cc!important;
+  letter-spacing:1.8px;
+  font-weight:700;
+}
+#overview .welcome-row h1 {
+  margin:0 0 10px!important;
+  color:#f0f8fc!important;
+  font-size:clamp(28px,4vw,42px)!important;
+  line-height:1.15!important;
+}
+#overview .welcome-row .intro {
+  max-width:680px;
+  margin:0 auto!important;
+  color:#b8cbd7!important;
+  font-size:15px!important;
+  line-height:1.65!important;
+}
+#overview .welcome-row .date-chip {
+  align-self:center!important;
+  margin:4px 0 0!important;
+  padding:9px 16px!important;
+  min-height:38px;
+  color:#d8e8ef!important;
+  background:rgba(7,21,34,.55)!important;
+  border:1px solid rgba(150,190,210,.2)!important;
+  border-radius:999px!important;
+}
+@media(max-width:700px) {
+  #overview .welcome-row {
+    min-height:0;
+    padding:30px 18px!important;
+    gap:10px!important;
+  }
+  #overview .welcome-row .intro { font-size:13px!important; }
+}
