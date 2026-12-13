@@ -154,6 +154,8 @@ window.NOISEMAP_FIREBASE_CONFIG = {
       if (!auth.currentUser) throw new Error("Sign in with an authorised team account first.");
       return db.collection("alerts").doc(alertId).delete();
     },
+    subscribeRegionalSites: (onData, onError) => db.collection("regionalSites").orderBy("name")
+      .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
     subscribeLocations: (onData, onError) => db.collection("locations")
       .orderBy("name")
       .onSnapshot(snapshot => onData(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))), onError),
