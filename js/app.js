@@ -842,23 +842,6 @@
       section.appendChild(grid);
       container.appendChild(section);
     });
-    renderExploreMap();
-  }
-
-  // Campus map uses the existing Firestore-backed floorplan and live sensor caches.
-  function renderExploreMap() {
-    const source = document.getElementById("campusFloorplan");
-    const target = document.getElementById("exploreCampusFloorplan");
-    if (source && target) target.innerHTML = source.innerHTML ||
-      '<p class="floorplan-empty">No campus locations have been registered yet.</p>';
-    const onlineCount = cachedDevices.filter(device => getDeviceHeartbeatState(device).online).length;
-    const setText = (id, value) => {
-      const node = document.getElementById(id);
-      if (node) node.textContent = String(value);
-    };
-    setText("mapLocationCount", cachedLocations.length);
-    setText("mapOnlineCount", onlineCount);
-    setText("mapDataStatus", observationsConnectionReady ? "Live Firestore records" : "Waiting for Firestore");
   }
 
   function locationReadingDate(item) {
