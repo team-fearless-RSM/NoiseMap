@@ -845,152 +845,21 @@
     renderExploreMap();
   }
 
-  // Interactive campus and city views use the same Firestore-backed caches as the dashboard.
-  let puneLeafletMap = null;
-  let puneMarkerLayer = null;
-  let activeMapView = "campus";
-  function initialisePuneMap() {
-    const element = document.getElementById("puneNoiseMap");
-    if (!element || puneLeafletMap) return;
-    if (!window.L) {
-      element.textContent = "The interactive map library could not be loaded. Check your internet connection and refresh.";
-      return;
-    }
-    puneLeafletMap = L.map(element, { scrollWheelZoom: true }).setView([18.5204, 73.8567], 11);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-    }).addTo(puneLeafletMap);
-    puneMarkerLayer = L.layerGroup().addTo(puneLeafletMap);
-    window.setTimeout(() => puneLeafletMap && puneLeafletMap.invalidateSize(), 120);
-    renderExploreMap();
-  }
-  function setMapView(view) {
-    activeMapView = view === "pune" ? "pune" : "campus";
-    const campus = document.getElementById("campusMapView");
-    const pune = document.getElementById("puneMapView");
-    if (campus) campus.hidden = activeMapView !== "campus";
-    if (pune) pune.hidden = activeMapView !== "pune";
-    document.querySelectorAll("[data-map-view]").forEach(button => {
-      const active = button.dataset.mapView === activeMapView;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    if (activeMapView === "pune") {
-      initialisePuneMap();
-      window.setTimeout(() => puneLeafletMap && puneLeafletMap.invalidateSize(), 120);
-    }
-  }
-  document.querySelectorAll("[data-map-view]").forEach(button =>
-    button.addEventListener("click", () => setMapView(button.dataset.mapView))
-  );
-  function latestMapObservation(location) {
-    const matches = cachedObservations.filter(item => isDisplayableObservation(item) &&
-      locationIdentifierMatches(item.locationId || (cachedDevices.find(device =>
-        observationMatchesDevice(item, device)) || {}).locationId, location));
-    matches.sort((a,b) => {
-      const da = dashboardDate(a.createdAt || a.timestamp);
-      const db = dashboardDate(b.createdAt || b.timestamp);
-      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
-    });
-    return matches[0] || null;
-  }
+  // Campus map uses the existing Firestore-backed floorplan and live sensor caches.
   function renderExploreMap() {
-    const campusSource = document.getElementById("campusFloorplan");
-    const campusTarget = document.getElementById("exploreCampusFloorplan");
-    if (campusSource && campusTarget) campusTarget.innerHTML = campusSource.innerHTML ||
+    const source = document.getElementById("campusFloorplan");
+    const target = document.getElementById("exploreCampusFloorplan");
+    if (source && target) target.innerHTML = source.innerHTML ||
       '<p class="floorplan-empty">No campus locations have been registered yet.</p>';
     const onlineCount = cachedDevices.filter(device => getDeviceHeartbeatState(device).online).length;
-    const geoLocations = cachedLocations.filter(location => {
-      const lat = Number(location.latitude ?? location.lat);
-      const lon = Number(location.longitude ?? location.lng ?? location.lon);
-      return Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
-        Number.isFinite(lon) && lon >= -180 && lon <= 180;
-    });
     const setText = (id, value) => {
       const node = document.getElementById(id);
       if (node) node.textContent = String(value);
     };
     setText("mapLocationCount", cachedLocations.length);
     setText("mapOnlineCount", onlineCount);
-    setText("mapGeoCount", geoLocations.length);
     setText("mapDataStatus", observationsConnectionReady ? "Live Firestore records" : "Waiting for Firestore");
-    const list = document.getElementById("puneMapLocationList");
-    if (list) {
-      list.innerHTML = "";
-      if (!cachedLocations.length) {
-        list.innerHTML = '<p class="dashboard-empty-text">No monitoring locations are registered yet.</p>';
-      } else {
-        cachedLocations.forEach(location => {
-          const lat = Number(location.latitude ?? location.lat);
-          const lon = Number(location.longitude ?? location.lng ?? location.lon);
-          const hasCoords = Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
-            Number.isFinite(lon) && lon >= -180 && lon <= 180;
-          const devices = cachedDevices.filter(device => deviceBelongsToLocation(device, location));
-          const online = devices.filter(device => getDeviceHeartbeatState(device).online).length;
-          const reading = latestMapObservation(location);
-          const raw = reading && Number(reading.rawAdc ?? reading.raw_adc ?? reading.rawValue);
-          const row = document.createElement("button");
-          row.type = "button";
-          row.className = "pune-map-location-item";
-          const title = document.createElement("strong");
-          title.textContent = location.name || "Unnamed location";
-          const detail = document.createElement("span");
-          detail.textContent = hasCoords ? lat.toFixed(5) + ", " + lon.toFixed(5) :
-            "Coordinates not added yet";
-          const status = document.createElement("small");
-          status.textContent = (online ? online + " sensor(s) online" : devices.length ? "Sensor offline" : "No sensor assigned") +
-            (Number.isFinite(raw) ? " · " + raw + " ADC" : " · No live reading");
-          row.append(title, detail, status);
-          row.disabled = !hasCoords;
-          if (hasCoords) row.addEventListener("click", () => {
-            setMapView("pune");
-            if (puneLeafletMap) {
-              puneLeafletMap.setView([lat, lon], 16);
-              if (puneMarkerLayer) puneMarkerLayer.eachLayer(marker => {
-                if (marker._nmLocationId === location.id) marker.openPopup();
-              });
-            }
-          });
-          list.appendChild(row);
-        });
-      }
-    }
-    if (puneMarkerLayer) {
-      puneMarkerLayer.clearLayers();
-      geoLocations.forEach(location => {
-        const lat = Number(location.latitude ?? location.lat);
-        const lon = Number(location.longitude ?? location.lng ?? location.lon);
-        const devices = cachedDevices.filter(device => deviceBelongsToLocation(device, location));
-        const online = devices.some(device => getDeviceHeartbeatState(device).online);
-        const reading = latestMapObservation(location);
-        const raw = reading ? Number(reading.rawAdc ?? reading.raw_adc ?? reading.rawValue) : NaN;
-        const marker = L.marker([lat, lon], {
-          icon: L.divIcon({
-            className: "nm-map-marker-shell",
-            html: '<span class="nm-map-marker ' + (online ? "is-online" : "is-offline") + '"></span>',
-            iconSize: [22,22], iconAnchor: [11,11]
-          })
-        }).addTo(puneMarkerLayer);
-        marker._nmLocationId = location.id;
-        const popup = document.createElement("div");
-        popup.className = "nm-map-popup";
-        const name = document.createElement("strong");
-        name.textContent = location.name || "Monitoring location";
-        const line = document.createElement("span");
-        line.textContent = Number.isFinite(raw) ? raw + " raw ADC" : "No recent physical reading";
-        const state = document.createElement("small");
-        state.textContent = online ? "Sensor online" : devices.length ? "Sensor offline" : "No sensor assigned";
-        popup.append(name, line, state);
-        marker.bindPopup(popup);
-      });
-    }
   }
-
-  document.querySelector('[data-page="explore-map"]')?.addEventListener("click", () => {
-    setMapView(activeMapView);
-    renderExploreMap();
-  });
 
   function locationReadingDate(item) {
     const value = item && (item.createdAt || item.timestamp);
@@ -1234,7 +1103,6 @@
     locationUnsubscribe = window.NoiseMap.subscribeLocations(locations => {
       cachedLocations = locations;
       populateHistoryLocationFilter(locations);
-      populateMapCoordinateLocations(locations);
       updateAudioMonitorFromObservations(cachedObservations);
       populateLiveMonitoringLocations(locations);
       renderLiveMonitoring();
@@ -1420,59 +1288,6 @@
       if (alertStatusLine) alertStatusLine.textContent = "Could not load alerts. Check the Firestore alerts rule.";
     });
   }
-
-  const mapCoordinateForm = document.getElementById("mapCoordinateForm");
-  const mapCoordinateSelect = document.getElementById("mapCoordinateLocation");
-  function populateMapCoordinateLocations(locations) {
-    if (!mapCoordinateSelect) return;
-    const selected = mapCoordinateSelect.value;
-    mapCoordinateSelect.innerHTML = '<option value="">Select a location</option>';
-    locations.forEach(location => {
-      const option = document.createElement("option");
-      option.value = location.id;
-      option.textContent = (location.name || "Unnamed location") + " · " + location.id;
-      mapCoordinateSelect.appendChild(option);
-    });
-    if (locations.some(location => location.id === selected)) mapCoordinateSelect.value = selected;
-  }
-  if (mapCoordinateSelect) mapCoordinateSelect.addEventListener("change", () => {
-    const location = cachedLocations.find(item => item.id === mapCoordinateSelect.value);
-    if (!location) return;
-    const lat = location.latitude ?? location.lat ?? "";
-    const lon = location.longitude ?? location.lng ?? "";
-    document.getElementById("mapLatitude").value = lat;
-    document.getElementById("mapLongitude").value = lon;
-  });
-  if (mapCoordinateForm) mapCoordinateForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const message = document.getElementById("mapCoordinateMessage");
-    const button = document.getElementById("saveMapCoordinates");
-    const locationId = mapCoordinateSelect.value;
-    const latitude = Number(document.getElementById("mapLatitude").value);
-    const longitude = Number(document.getElementById("mapLongitude").value);
-    if (!canManageRecords || !locationId) {
-      if (message) message.textContent = "Sign in as an authorised Team Fearless member and select a location.";
-      return;
-    }
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-        !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      if (message) message.textContent = "Enter valid latitude and longitude values.";
-      return;
-    }
-    if (button) { button.disabled = true; button.textContent = "Saving…"; }
-    if (message) message.textContent = "";
-    try {
-      await window.NoiseMap.updateLocationCoordinates(locationId, latitude, longitude);
-      if (message) message.textContent = "Coordinates saved. This location is now available on the Pune map.";
-    } catch (error) {
-      console.error("Could not save map coordinates:", error);
-      if (message) message.textContent = error.code === "permission-denied"
-        ? "Permission denied. Check the authorised team account and Firestore rules."
-        : "Could not save coordinates. Please try again.";
-    } finally {
-      if (button) { button.disabled = false; button.textContent = "Save map coordinates"; }
-    }
-  });
 
   if (locationForm) {
     locationForm.addEventListener("submit", async event => {
@@ -1994,26 +1809,6 @@
         console.warn("NoiseMap offline app shell could not be registered:", error));
     });
   }
-
-  // Persistent light/dark appearance preference (visual-only; no Firebase changes).
-  const themeToggle = document.getElementById("themeToggle");
-  const savedTheme = (() => { try { return localStorage.getItem("noisemap-theme"); } catch (_) { return null; } })();
-  function applyTheme(theme) {
-    const dark = theme === "dark";
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    document.documentElement.style.colorScheme = dark ? "dark" : "light";
-    if (themeToggle) {
-      themeToggle.textContent = dark ? "☀ Light mode" : "☾ Dark mode";
-      themeToggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-      themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
-    }
-  }
-  applyTheme(savedTheme === "dark" ? "dark" : "light");
-  if (themeToggle) themeToggle.addEventListener("click", () => {
-    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(nextTheme);
-    try { localStorage.setItem("noisemap-theme", nextTheme); } catch (_) {}
-  });
 
   const dateLabel = document.getElementById("todayLabel");
   if (dateLabel) {
