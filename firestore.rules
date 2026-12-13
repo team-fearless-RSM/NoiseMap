@@ -18,6 +18,18 @@ service cloud.firestore {
       allow create, update, delete: if isTeamMember();
     }
 
+    // Regional candidate sites and approved monitoring locations are public to view;
+    // only allowlisted team members may maintain the registry.
+    match /regionalSites/{siteId} {
+      allow read: if true;
+      allow create, update, delete: if isTeamMember();
+    }
+
+    match /officialDatasets/{datasetId} {
+      allow read: if true;
+      allow create, update, delete: if isTeamMember();
+    }
+
     match /devices/{documentId} {
       allow read: if true;
       allow create, update, delete: if isTeamMember();
