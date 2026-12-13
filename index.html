@@ -52,7 +52,6 @@
       <nav class="nav-list" aria-label="Main navigation">
         <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Dashboard</a>
         <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
-        <a class="nav-link" href="#explore-map" data-page="explore-map"><span aria-hidden="true">⌖</span> Explore Map</a>
         <a class="nav-link" href="#pune-region" data-page="pune-region"><span aria-hidden="true">⌖</span> Pune Region</a>
         <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
         <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"><span aria-hidden="true">!</span> Staffroom Alerts</a>
@@ -173,27 +172,6 @@
           <div class="live-monitor-refresh"><span id="liveRefreshStatus" role="status">Live updates enabled</span><button class="export-csv-button" id="refreshLiveReadingsBtn" type="button">↻ Refresh readings</button></div>
         </div>
       </section>
-
-      <section class="page-content secondary-page" id="explore-map">
-        <div class="eyebrow">NOISEMAP · INTERACTIVE EXPLORER</div>
-        <div class="map-page-heading">
-          <div><h1>Explore NoiseMap</h1><p class="intro">Explore school monitoring points and geographically mapped community locations.</p></div>
-          <span class="map-data-live" id="mapDataStatus">Connecting to live records…</span>
-        </div>
-        <div class="map-kpi-row">
-          <article class="map-kpi"><span>Registered locations</span><strong id="mapLocationCount">0</strong></article>
-          <article class="map-kpi"><span>Online sensors</span><strong id="mapOnlineCount">0</strong></article>
-        </div>
-        <section class="map-view-panel" id="campusMapView">
-          <div class="panel map-panel">
-            <div class="panel-heading"><div><h2>School campus monitoring</h2><p>Live classroom readings and heartbeat status from registered devices.</p></div><span class="map-panel-tag">SCHEMATIC CAMPUS VIEW</span></div>
-            <p class="map-disclaimer">Room positions are a visual index, not a surveyed architectural floorplan. Readings are raw ADC / relative activity, not calibrated dB(A).</p>
-            <div id="exploreCampusFloorplan"><p class="floorplan-empty">Waiting for campus records…</p></div>
-            <div class="map-legend"><span><i class="legend-dot online"></i> Online sensor</span><span><i class="legend-dot offline"></i> Offline / no live sensor</span><span><i class="legend-dot planned"></i> Planned</span></div>
-          </div>
-        </section>
-      </section>
-
 
       <section class="page-content secondary-page" id="pune-region">
         <div class="pune-region-hero">
