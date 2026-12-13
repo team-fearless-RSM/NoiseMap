@@ -49,7 +49,7 @@
       </a>
       <div class="side-label">WORKSPACE</div>
       <nav class="nav-list" aria-label="Main navigation">
-        <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Overview</a>
+        <a class="nav-link active" href="#overview" data-page="overview"><span aria-hidden="true">◫</span> Dashboard</a>
         <a class="nav-link" href="#live-monitoring" data-page="live-monitoring"><span aria-hidden="true">◉</span> Live Monitoring</a>
         <a class="nav-link" href="#locations" data-page="locations"><span aria-hidden="true">⌖</span> Locations</a>
         <a class="nav-link" href="#alerts" data-page="alerts" data-team-only="true"><span aria-hidden="true">!</span> Staffroom Alerts</a>
@@ -76,8 +76,8 @@
         <div class="welcome-row">
           <div>
             <div class="eyebrow">TEAM FEARLESS <span>•</span> NRL CHANGEMAKERS</div>
-            <h1>Noise, made visible.</h1>
-            <p class="intro">A shared space to observe sound levels, understand patterns, and track community action.</p>
+            <h1>NoiseMap Dashboard</h1>
+            <p class="intro">Live sound-activity monitoring, location-wise observations and response records.</p>
           </div>
           <div class="date-chip"><span>◷</span> <span id="todayLabel">Today</span></div>
         </div>
@@ -112,7 +112,7 @@
         <section class="dashboard-summary stats-grid" aria-label="Noise monitoring summary">
           <article class="stat-card"><div class="stat-top"><span>Active locations</span><span class="stat-icon teal">⌖</span></div><div class="stat-value" id="dashboardActiveLocations">0</div><div class="stat-foot">Locations marked active</div></article>
           <article class="stat-card"><div class="stat-top"><span>Registered sensors</span><span class="stat-icon blue">⌁</span></div><div class="stat-value" id="dashboardDeviceTotal">0</div><div class="stat-foot">Devices registered in NoiseMap</div></article>
-          <article class="stat-card"><div class="stat-top"><span>Online sensors</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="dashboardRecentDevices">0</div><div class="stat-foot">Heartbeat received within the last 30 seconds</div></article>
+          <article class="stat-card"><div class="stat-top"><span>Online sensors</span><span class="stat-icon violet">◉</span></div><div class="stat-value" id="dashboardRecentDevices">0</div><div class="stat-foot">Authenticated heartbeat received within the last 30 seconds</div></article>
           <article class="stat-card" data-team-only="true" hidden><div class="stat-top"><span>Open alerts</span><span class="stat-icon amber">!</span></div><div class="stat-value" id="dashboardOpenAlerts">0</div><div class="stat-foot">Alerts needing follow-up</div></article>
         </section>
         <div class="dashboard-setup-notice" id="dashboardSetupNotice" role="status" hidden>
