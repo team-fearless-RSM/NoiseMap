@@ -2304,3 +2304,44 @@ html,body,.app-shell,.main-area { background:#f4f7fc!important; }
     min-height:36px;
   }
 }
+
+
+/* Interactive map explorer */
+.map-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.map-page-heading h1{margin-bottom:7px}
+.map-data-live,.map-panel-tag{font-size:9px;font-weight:700;letter-spacing:.7px;color:var(--teal-dark);background:#e6f6f2;border-radius:20px;padding:8px 11px;white-space:nowrap}
+.map-kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:17px}
+.map-kpi{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.map-kpi span{font-size:10px;color:var(--muted)}
+.map-kpi strong{font:800 22px Manrope,sans-serif;color:var(--ink)}
+.map-view-switch{display:flex;gap:7px;padding:5px;background:rgba(120,140,150,.10);border-radius:9px;width:max-content;margin:0 0 15px}
+.map-view-tab{border:0;background:transparent;color:var(--muted);padding:10px 15px;border-radius:7px;font:700 11px "DM Sans",sans-serif;cursor:pointer}
+.map-view-tab.is-active{background:var(--white);color:var(--teal-dark);box-shadow:0 2px 8px rgba(16,42,67,.08)}
+.map-panel{padding:20px}
+.map-disclaimer{font-size:10px;line-height:1.6;color:var(--muted);margin:13px 0}
+.map-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:10px;color:var(--muted);padding-top:12px;border-top:1px solid var(--line)}
+.map-legend span{display:flex;align-items:center;gap:7px}
+.legend-dot{height:9px;width:9px;border-radius:50%;display:inline-block}
+.legend-dot.online{background:#18a98e}.legend-dot.offline{background:#d78c49}.legend-dot.planned{background:#8b9aa6}
+.pune-map-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,.8fr);gap:15px}
+.pune-map-panel{min-width:0}
+.pune-noise-map{height:560px;width:100%;border-radius:8px;overflow:hidden;background:#eaf0f1;z-index:1}
+.map-location-sidebar{min-width:0}
+.pune-map-location-list{display:grid;gap:8px;margin-top:15px;max-height:520px;overflow:auto}
+.pune-map-location-item{width:100%;text-align:left;border:1px solid var(--line);background:var(--white);border-radius:8px;padding:11px;display:grid;gap:5px;cursor:pointer;color:var(--ink)}
+.pune-map-location-item:disabled{cursor:default;opacity:.7}
+.pune-map-location-item:not(:disabled):hover{border-color:var(--teal)}
+.pune-map-location-item strong{font-size:11px}.pune-map-location-item span{font:10px "DM Mono",monospace;color:var(--muted)}.pune-map-location-item small{font-size:9px;color:var(--teal-dark)}
+.nm-map-marker-shell{background:transparent;border:0}
+.nm-map-marker{display:block;width:18px;height:18px;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 8px rgba(0,0,0,.35)}
+.nm-map-marker.is-online{background:#12a88e}.nm-map-marker.is-offline{background:#d58a3e}
+.nm-map-popup{display:grid;gap:4px;min-width:135px}.nm-map-popup strong{font-size:12px}.nm-map-popup span{font-size:11px}.nm-map-popup small{font-size:10px;color:#6b7c87}
+.map-coordinate-form{margin-top:16px;padding:20px}
+.map-coordinate-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-top:16px}
+.map-coordinate-fields label{display:grid;gap:7px;font-size:10px;font-weight:700;color:var(--muted)}
+.map-coordinate-fields input,.map-coordinate-fields select{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:10px;background:var(--white);color:var(--ink);font:12px "DM Sans",sans-serif}
+.map-coordinate-help{font-size:10px;color:var(--muted);margin:12px 0}
+#exploreCampusFloorplan .floorplan-floor{margin-top:18px}
+#exploreCampusFloorplan .floorplan-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+@media(max-width:900px){.pune-map-layout{grid-template-columns:1fr}.pune-map-location-list{max-height:260px}.pune-noise-map{height:460px}}
+@media(max-width:700px){.map-page-heading{align-items:flex-start;flex-direction:column}.map-kpi-row{gap:8px}.map-kpi{padding:12px 10px;align-items:flex-start;flex-direction:column}.map-kpi span{font-size:9px}.map-kpi strong{font-size:20px}.map-view-switch{width:100%}.map-view-tab{flex:1;padding:10px 8px;font-size:10px}.pune-noise-map{height:390px}.map-coordinate-fields{grid-template-columns:1fr}.map-coordinate-form{padding:16px}}
